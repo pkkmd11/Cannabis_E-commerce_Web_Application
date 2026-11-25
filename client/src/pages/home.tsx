@@ -16,6 +16,7 @@ import { useFaqItems } from '@/hooks/useFaq';
 import { useContactInfo } from '@/hooks/useContacts';
 import { Language } from '@/types';
 import { useCategories } from '@/hooks/useCategories';
+import { trackEvent } from '@/lib/analytics';
 import logoImage from '@assets/1760547930027-D (1)_1760797751254.jpg';
 
 export default function HomePage() {
@@ -31,6 +32,12 @@ export default function HomePage() {
   const { data: selectedProduct } = useProduct(selectedProductId || '');
   const { data: faqItems = [] } = useFaqItems();
   const { data: contactInfo = [] } = useContactInfo();
+
+  const handleCategoryChange = (category: string) => {
+    if (category === selectedQuality) return;
+    trackEvent('category_selected', { category, language });
+    setSelectedQuality(category);
+  };
 
   const handleAdminLogin = () => {
     setShowAdminLogin(true);
@@ -74,7 +81,11 @@ export default function HomePage() {
     <div className="min-h-screen bg-[#F5F5DC] flex flex-col">
       <Header 
         currentLanguage={language}
-        onLanguageChange={setLanguage}
+        onLanguageChange={(nextLanguage) => {
+          if (nextLanguage === language) return;
+          trackEvent('language_changed', { from: language, to: nextLanguage });
+          setLanguage(nextLanguage);
+        }}
         onAdminLogin={handleAdminLogin}
       />
       {/* Hero Section */}
@@ -103,7 +114,7 @@ export default function HomePage() {
               variant={selectedQuality === 'all' ? 'default' : 'outline'}
               size="sm"
               className={`px-4 py-2 text-sm font-medium ${language === 'my' ? 'font-myanmar' : ''}`}
-              onClick={() => setSelectedQuality('all')}
+              onClick={() => handleCategoryChange('all')}
             >
               {language === 'my' ? 'ကုန်ပစ္စည်းအားလုံး' : 'All Products'}
             </Button>
@@ -113,7 +124,7 @@ export default function HomePage() {
                 variant={selectedQuality === cat.slug ? 'default' : 'outline'}
                 size="sm"
                 className={`px-4 py-2 text-sm font-medium ${language === 'my' ? 'font-myanmar' : ''}`}
-                onClick={() => setSelectedQuality(cat.slug)}
+                onClick={() => handleCategoryChange(cat.slug)}
               >
                 {(cat.name as any)[language]}
               </Button>
@@ -138,7 +149,15 @@ export default function HomePage() {
                   key={product.id}
                   product={product}
                   language={language}
-                  onClick={() => setSelectedProductId(product.id)}
+                  onClick={() => {
+                    trackEvent('product_selected', {
+                      product_id: product.id,
+                      category: product.quality,
+                      language,
+                      location: 'catalog',
+                    });
+                    setSelectedProductId(product.id);
+                  }}
                 />
               ))}
             </div>
@@ -215,7 +234,15 @@ export default function HomePage() {
                     </div>
                     <Button 
                       className={`${platformConfig.color} hover:opacity-90 text-white font-myanmar`}
-                      onClick={() => contact.url && window.open(contact.url, '_blank')}
+                      onClick={() => {
+                        if (!contact.url) return;
+                        trackEvent('order_contact_clicked', {
+                          platform: contact.platform,
+                          location: 'how_to_order',
+                          language,
+                        });
+                        window.open(contact.url, '_blank');
+                      }}
                       disabled={!contact.url}
                     >
                       Order တင်ရန်နှိပ်ပါ
@@ -233,7 +260,10 @@ export default function HomePage() {
           <h2 className={`text-3xl font-bold text-center mb-12 ${language === 'my' ? 'font-myanmar' : ''}`}>
             {language === 'my' ? 'မေးလေ့ရှိသောမေးခွန်းများ' : 'FAQ'}
           </h2>
-          <Accordion type="single" collapsible>
+          <Accordion type="single" collapsible onValueChange={(value) => {
+            const faq = faqItems.find((_, index) => value === `item-${index + 1}`);
+            if (faq) trackEvent('faq_opened', { faq_id: faq.id, language });
+          }}>
             {faqItems.length > 0 ? (
               faqItems.map((faq, index) => (
                 <AccordionItem key={faq.id} value={`item-${index + 1}`}>

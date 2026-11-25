@@ -5,6 +5,7 @@ import { Language } from '@/types';
 import { Shield } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import type { SiteSettings } from '@shared/schema';
+import { trackEvent } from '@/lib/analytics';
 
 interface HeaderProps {
   currentLanguage: Language;
@@ -58,6 +59,7 @@ export function Header({ currentLanguage, onLanguageChange, onAdminLogin }: Head
     setActiveSection(sectionId);
     const element = document.getElementById(sectionId);
     if (element) {
+      trackEvent('section_navigated', { section: sectionId, language: currentLanguage });
       const headerOffset = 80;
       const elementPosition = element.getBoundingClientRect().top;
       const offsetPosition = elementPosition + window.pageYOffset - headerOffset;

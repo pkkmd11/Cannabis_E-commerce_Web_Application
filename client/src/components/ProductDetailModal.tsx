@@ -8,6 +8,7 @@ import { Product } from '@shared/schema';
 import { Language } from '@/types';
 import { useContactInfo } from '@/hooks/useContacts';
 import { useCategories } from '@/hooks/useCategories';
+import { trackEvent } from '@/lib/analytics';
 
 const BADGE_COLORS = [
   'bg-emerald-600 text-white',
@@ -255,6 +256,13 @@ export function ProductDetailModal({ product, language, isOpen, onClose }: Produ
                     >
                       <a
                         href={getContactUrl(contact)}
+                        onClick={() => trackEvent('order_contact_clicked', {
+                          platform: contact.platform,
+                          location: 'product_detail',
+                          product_id: product.id,
+                          category: product.quality,
+                          language,
+                        })}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center justify-center space-x-2"
