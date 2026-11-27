@@ -40,7 +40,7 @@ type SettingsFormData = z.infer<typeof settingsFormSchema>;
 const siteSettingsSchema = z.object({
   siteName: z.string().min(1, 'Site name is required'),
   tagline: z.string().optional(),
-  logoUrl: z.string().optional(),
+  logoUrl: z.string().nullable().optional(),
 });
 
 type SiteSettingsFormData = z.infer<typeof siteSettingsSchema>;
@@ -87,8 +87,9 @@ export function AdminSettings() {
     siteSettingsForm.watch('siteName')?.trim() || DEFAULT_SITE_NAME;
   const previewTagline =
     siteSettingsForm.watch('tagline')?.trim() || DEFAULT_SITE_DESCRIPTION;
+  const currentLogoUrl = siteSettingsForm.watch('logoUrl') || '';
   const previewLogoUrl =
-    getSiteImageUrl(siteSettingsForm.watch('logoUrl'));
+    getSiteImageUrl(currentLogoUrl);
 
   const updateSiteSettings = useMutation({
     mutationFn: async (data: Partial<SiteSettingsFormData>) => {
@@ -116,14 +117,8 @@ export function AdminSettings() {
     const updateData: Partial<SiteSettingsFormData> = {
       siteName: data.siteName,
       tagline: data.tagline || undefined,
+      logoUrl: data.logoUrl?.trim() || null,
     };
-    
-    // Only include logoUrl if a new one was uploaded or if we have an existing one
-    if (uploadedLogoUrl) {
-      updateData.logoUrl = uploadedLogoUrl;
-    } else if (siteSettings?.logoUrl) {
-      updateData.logoUrl = siteSettings.logoUrl;
-    }
     
     console.log('Submitting site settings:', updateData);
     
@@ -214,11 +209,11 @@ export function AdminSettings() {
                 <FormDescription>
                   This image is used for your site logo and share previews. For a large link preview, use a landscape image around 1200×630px (max 500KB). After uploading, click "Update Site Settings" to save.
                 </FormDescription>
-                {siteSettings?.logoUrl && !uploadedLogoUrl && (
+                {currentLogoUrl && !uploadedLogoUrl && (
                   <div className="mb-4 p-4 bg-muted rounded-lg">
                     <p className="text-sm text-muted-foreground mb-2">Current logo:</p>
                     <img 
-                      src={siteSettings.logoUrl} 
+                      src={currentLogoUrl}
                       alt="Current logo" 
                       className="h-16 object-contain"
                     />
@@ -264,6 +259,21 @@ export function AdminSettings() {
                       className="h-16 object-contain"
                     />
                   </div>
+                )}
+                {currentLogoUrl && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      siteSettingsForm.setValue('logoUrl', '', { shouldDirty: true });
+                      setUploadedLogoUrl('');
+                      setLogoImageWarning(null);
+                    }}
+                    disabled={updateSiteSettings.isPending}
+                    data-testid="button-use-default-share-image"
+                  >
+                    Use default share image
+                  </Button>
                 )}
               </div>
 

@@ -46,6 +46,17 @@ test("uses DeeDo ZeeYo defaults when settings are absent", () => {
   assert.ok(!html.includes("__SITE_"));
 });
 
+test("uses the built-in share image when the custom image is removed", () => {
+  const html = renderSiteMetadata(template, {
+    siteName: "Green House",
+    tagline: "Fresh arrivals and quality products",
+    logoUrl: null,
+  });
+
+  assert.ok(html.includes(DEFAULT_SITE_IMAGE_URL));
+  assert.ok(!html.includes("green-house.jpg"));
+});
+
 test("escapes admin-provided text and falls back from unsafe image URLs", () => {
   const html = renderSiteMetadata(template, {
     siteName: 'Store "A" <script>',
