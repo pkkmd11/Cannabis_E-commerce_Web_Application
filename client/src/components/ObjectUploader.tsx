@@ -43,13 +43,60 @@ function formatFileSize(bytes: number): string {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
 }
 
-function compressImage(file: File): Promise<{ blob: Blob; originalSize: number; compressedSize: number; dimensions: string }> {
+function compressImage(
+  file: File,
+  preserveAspectRatio = false,
+  onImageDimensions?: (dimensions: { width: number; height: number }) => void,
+): Promise<{ blob: Blob; originalSize: number; compressedSize: number; dimensions: string }> {
   return new Promise((resolve, reject) => {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     const img = new Image();
     
     img.onload = () => {
+      onImageDimensions?.({ width: img.width, height: img.height });
+
+      if (preserveAspectRatio) {
+        const scale = Math.min(1, MAX_DIMENSION / Math.max(img.width, img.height));
+        const width = Math.round(img.width * scale);
+        const height = Math.round(img.height * scale);
+        canvas.width = width;
+        canvas.height = height;
+        ctx?.drawImage(img, 0, 0, width, height);
+
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            reject(new Error('Failed to compress image'));
+            return;
+          }
+
+          const compressedSize = blob.size;
+          const dimensions = `${width}x${height}px`;
+          if (compressedSize > TARGET_FILE_SIZE) {
+            canvas.toBlob((smallerBlob) => {
+              if (!smallerBlob) {
+                reject(new Error('Failed to compress image'));
+                return;
+              }
+              resolve({
+                blob: smallerBlob,
+                originalSize: file.size,
+                compressedSize: smallerBlob.size,
+                dimensions,
+              });
+            }, 'image/jpeg', Math.max(0.5, COMPRESSION_QUALITY - 0.1));
+          } else {
+            resolve({
+              blob,
+              originalSize: file.size,
+              compressedSize,
+              dimensions,
+            });
+          }
+        }, 'image/jpeg', COMPRESSION_QUALITY);
+        return;
+      }
+
       // Calculate optimal dimensions (square aspect ratio)
       let { width, height } = img;
       const originalSize = file.size;
@@ -124,6 +171,8 @@ interface ObjectUploaderProps {
   maxNumberOfFiles?: number;
   maxFileSize?: number;
   onComplete?: (uploadedUrls: string[]) => void;
+  onImageDimensions?: (dimensions: { width: number; height: number }) => void;
+  preserveAspectRatio?: boolean;
   buttonClassName?: string;
   children: ReactNode;
 }
@@ -160,6 +209,8 @@ export function ObjectUploader({
   maxNumberOfFiles = 1,
   maxFileSize = 20971520, // 20MB default for cannabis e-commerce images
   onComplete,
+  onImageDimensions,
+  preserveAspectRatio = false,
   buttonClassName,
   children,
 }: ObjectUploaderProps) {
@@ -208,7 +259,11 @@ export function ObjectUploader({
               description: `Processing ${file.name} for best web performance`,
             });
 
-            const { blob, originalSize, compressedSize, dimensions } = await compressImage(file);
+            const { blob, originalSize, compressedSize, dimensions } = await compressImage(
+              file,
+              preserveAspectRatio,
+              onImageDimensions,
+            );
             fileToUpload = blob;
             uploadFileName = file.name.replace(/\.(jpg|jpeg|png|gif|webp)$/i, '.jpg'); // Convert to JPEG
             

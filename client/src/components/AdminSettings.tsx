@@ -49,6 +49,7 @@ export function AdminSettings() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [currentUsername, setCurrentUsername] = useState('admin');
   const [uploadedLogoUrl, setUploadedLogoUrl] = useState<string>('');
+  const [logoImageWarning, setLogoImageWarning] = useState<string | null>(null);
 
   useEffect(() => {
     // Get username from sessionStorage
@@ -223,6 +224,20 @@ export function AdminSettings() {
                   </div>
                 )}
                 <ObjectUploader
+                  preserveAspectRatio
+                  onImageDimensions={({ width, height }) => {
+                    const aspectRatio = width / height;
+                    const hasUnsuitableShape = aspectRatio < 1.6 || aspectRatio > 2;
+                    const hasLowResolution = width < 1200 || height < 630;
+
+                    if (hasUnsuitableShape || hasLowResolution) {
+                      setLogoImageWarning(
+                        `This image is ${width} × ${height}px (${aspectRatio.toFixed(2)}:1) and may appear small or be cropped in shared links. A wide landscape image around 1200 × 630px is recommended. You can still use this image.`,
+                      );
+                    } else {
+                      setLogoImageWarning(null);
+                    }
+                  }}
                   onComplete={(urls: string[]) => {
                     if (urls.length > 0) {
                       console.log('Logo uploaded successfully:', urls[0]);
@@ -241,6 +256,14 @@ export function AdminSettings() {
                   <ImageIcon className="w-4 h-4 mr-2" />
                   Upload Logo
                 </ObjectUploader>
+                {logoImageWarning && (
+                  <div
+                    role="alert"
+                    className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+                  >
+                    {logoImageWarning}
+                  </div>
+                )}
                 {uploadedLogoUrl && (
                   <div className="mt-4 p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
                     <p className="text-sm text-green-600 dark:text-green-400 mb-2">New logo uploaded:</p>
@@ -310,6 +333,7 @@ export function AdminSettings() {
                   onClick={() => {
                     siteSettingsForm.reset();
                     setUploadedLogoUrl('');
+                    setLogoImageWarning(null);
                   }}
                   disabled={updateSiteSettings.isPending}
                   data-testid="button-cancel-site-settings"
