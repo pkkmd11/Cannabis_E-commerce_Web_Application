@@ -12,6 +12,12 @@ import { apiRequest, queryClient } from '@/lib/queryClient';
 import { Settings, Lock, User, Image as ImageIcon } from 'lucide-react';
 import { ObjectUploader } from '@/components/ObjectUploader';
 import type { SiteSettings } from '@shared/schema';
+import {
+  DEFAULT_SITE_DESCRIPTION,
+  DEFAULT_SITE_NAME,
+  getSiteImageUrl,
+} from '@shared/siteMetadata';
+import { ShareCardPreview } from '@/components/ShareCardPreview';
 
 const settingsFormSchema = z.object({
   currentPassword: z.string().min(1, 'Current password is required'),
@@ -70,11 +76,17 @@ export function AdminSettings() {
   const siteSettingsForm = useForm<SiteSettingsFormData>({
     resolver: zodResolver(siteSettingsSchema),
     values: {
-      siteName: siteSettings?.siteName || 'Nyo',
-      tagline: siteSettings?.tagline || 'Premium Cannabis',
+      siteName: siteSettings?.siteName || DEFAULT_SITE_NAME,
+      tagline: siteSettings?.tagline || DEFAULT_SITE_DESCRIPTION,
       logoUrl: siteSettings?.logoUrl || '',
     },
   });
+  const previewSiteName =
+    siteSettingsForm.watch('siteName')?.trim() || DEFAULT_SITE_NAME;
+  const previewTagline =
+    siteSettingsForm.watch('tagline')?.trim() || DEFAULT_SITE_DESCRIPTION;
+  const previewLogoUrl =
+    getSiteImageUrl(siteSettingsForm.watch('logoUrl'));
 
   const updateSiteSettings = useMutation({
     mutationFn: async (data: Partial<SiteSettingsFormData>) => {
@@ -240,6 +252,12 @@ export function AdminSettings() {
                   </div>
                 )}
               </div>
+
+              <ShareCardPreview
+                siteName={previewSiteName}
+                tagline={previewTagline}
+                logoUrl={previewLogoUrl}
+              />
 
               {/* Site Name */}
               <FormField
