@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Upload } from "lucide-react";
+import { fitDimensionsWithinLimit } from "@/lib/shareImage";
 
 // Image optimization utilities
 const MAX_DIMENSION = 2048; // 2048x2048 for optimal e-commerce display
@@ -57,9 +58,11 @@ function compressImage(
       onImageDimensions?.({ width: img.width, height: img.height });
 
       if (preserveAspectRatio) {
-        const scale = Math.min(1, MAX_DIMENSION / Math.max(img.width, img.height));
-        const width = Math.round(img.width * scale);
-        const height = Math.round(img.height * scale);
+        const { width, height } = fitDimensionsWithinLimit(
+          img.width,
+          img.height,
+          MAX_DIMENSION,
+        );
         canvas.width = width;
         canvas.height = height;
         ctx?.drawImage(img, 0, 0, width, height);

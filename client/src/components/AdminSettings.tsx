@@ -18,6 +18,7 @@ import {
   getSiteImageUrl,
 } from '@shared/siteMetadata';
 import { ShareCardPreview } from '@/components/ShareCardPreview';
+import { getShareImageWarning } from '@/lib/shareImage';
 
 const settingsFormSchema = z.object({
   currentPassword: z.string().min(1, 'Current password is required'),
@@ -226,17 +227,7 @@ export function AdminSettings() {
                 <ObjectUploader
                   preserveAspectRatio
                   onImageDimensions={({ width, height }) => {
-                    const aspectRatio = width / height;
-                    const hasUnsuitableShape = aspectRatio < 1.6 || aspectRatio > 2;
-                    const hasLowResolution = width < 1200 || height < 630;
-
-                    if (hasUnsuitableShape || hasLowResolution) {
-                      setLogoImageWarning(
-                        `This image is ${width} × ${height}px (${aspectRatio.toFixed(2)}:1) and may appear small or be cropped in shared links. A wide landscape image around 1200 × 630px is recommended. You can still use this image.`,
-                      );
-                    } else {
-                      setLogoImageWarning(null);
-                    }
+                    setLogoImageWarning(getShareImageWarning(width, height));
                   }}
                   onComplete={(urls: string[]) => {
                     if (urls.length > 0) {
