@@ -1,0 +1,1 @@
+- [PWA updates](pwa-updates.md) — use update-aware registration so installed tabs reload when a new service worker activates.

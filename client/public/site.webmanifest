@@ -1,6 +1,10 @@
 {
+  "id": "/",
   "name": "DeeDo ZeeYo",
-  "short_name": "DeeDo ZeeYo",
+  "short_name": "DeeDo",
+  "description": "Shop DeeDo ZeeYo products online.",
+  "start_url": "/",
+  "scope": "/",
   "icons": [
     {
       "src": "/icons/icon-192.png",
