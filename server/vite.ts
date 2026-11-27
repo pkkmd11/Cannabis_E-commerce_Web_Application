@@ -1,12 +1,55 @@
-import express, { type Express } from "express";
+import express, {
+  type Express,
+  type NextFunction,
+  type Request,
+  type Response,
+} from "express";
 import fs from "fs";
 import path from "path";
 import { createServer as createViteServer, createLogger } from "vite";
 import { type Server } from "http";
 import viteConfig from "../vite.config";
 import { nanoid } from "nanoid";
+import { storage } from "./storage";
+import { renderSiteMetadata } from "./siteMetadata";
 
 const viteLogger = createLogger();
+
+async function renderIndexWithCurrentBranding(html: string): Promise<string> {
+  try {
+    return renderSiteMetadata(html, await storage.getSiteSettings());
+  } catch (error) {
+    console.error("Unable to load site branding for page metadata:", error);
+    return renderSiteMetadata(html);
+  }
+}
+
+function sendHtml(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+  htmlPath: string,
+  transform?: (url: string, html: string) => Promise<string>,
+) {
+  void (async () => {
+    try {
+      const source = await fs.promises.readFile(htmlPath, "utf-8");
+      const brandedHtml = await renderIndexWithCurrentBranding(source);
+      const page = transform
+        ? await transform(req.originalUrl, brandedHtml)
+        : brandedHtml;
+      res
+        .status(200)
+        .set({
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+        })
+        .end(page);
+    } catch (error) {
+      next(error);
+    }
+  })();
+}
 
 export function log(message: string, source = "express") {
   const formattedTime = new Date().toLocaleTimeString("en-US", {
@@ -40,31 +83,43 @@ export async function setupVite(app: Express, server: Server) {
     appType: "custom",
   });
 
-  app.use(vite.middlewares);
-  app.use("*", async (req, res, next) => {
-    const url = req.originalUrl;
+  const clientTemplate = path.resolve(
+    import.meta.dirname,
+    "..",
+    "client",
+    "index.html",
+  );
 
-    try {
-      const clientTemplate = path.resolve(
-        import.meta.dirname,
-        "..",
-        "client",
-        "index.html",
-      );
+  app.use((req, res, next) => {
+    if (
+      req.method !== "GET" ||
+      req.path.startsWith("/api") ||
+      req.path.startsWith("/@") ||
+      req.path.startsWith("/__") ||
+      path.extname(req.path)
+    ) {
+      return next();
+    }
 
-      // always reload the index.html file from disk incase it changes
-      let template = await fs.promises.readFile(clientTemplate, "utf-8");
-      template = template.replace(
+    sendHtml(req, res, next, clientTemplate, async (url, html) => {
+      const versionedHtml = html.replace(
         `src="/src/main.tsx"`,
         `src="/src/main.tsx?v=${nanoid()}"`,
       );
-      const page = await vite.transformIndexHtml(url, template);
-      res.status(200).set({ "Content-Type": "text/html" }).end(page);
-    } catch (e) {
-      vite.ssrFixStacktrace(e as Error);
-      next(e);
-    }
+      try {
+        return await vite.transformIndexHtml(url, versionedHtml);
+      } catch (error) {
+        vite.ssrFixStacktrace(error as Error);
+        throw error;
+      }
+    });
   });
+  app.use(vite.middlewares);
+  app.use("*", (req, res, next) =>
+    sendHtml(req, res, next, clientTemplate, (url, html) =>
+      vite.transformIndexHtml(url, html),
+    ),
+  );
 }
 
 export function serveStatic(app: Express) {
@@ -76,10 +131,13 @@ export function serveStatic(app: Express) {
     );
   }
 
-  app.use(express.static(distPath));
+  const indexPath = path.resolve(distPath, "index.html");
+  app.get(["/", "/index.html"], (req, res, next) =>
+    sendHtml(req, res, next, indexPath),
+  );
+
+  app.use(express.static(distPath, { index: false }));
 
   // fall through to index.html if the file doesn't exist
-  app.use("*", (_req, res) => {
-    res.sendFile(path.resolve(distPath, "index.html"));
-  });
+  app.use("*", (req, res, next) => sendHtml(req, res, next, indexPath));
 }

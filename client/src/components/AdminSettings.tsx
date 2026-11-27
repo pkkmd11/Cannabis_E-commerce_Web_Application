@@ -185,7 +185,7 @@ export function AdminSettings() {
         <CardHeader>
           <CardTitle>Site Branding</CardTitle>
           <CardDescription>
-            Customize your site's logo, name, and tagline. Recommended logo size: 200×60px (or 400×120px for retina displays).
+            Your site name, tagline, and logo are also used as the title, description, and image when people share your site.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -198,7 +198,7 @@ export function AdminSettings() {
                   Site Logo
                 </FormLabel>
                 <FormDescription>
-                  Upload a logo (PNG/SVG recommended, max 500KB). Best size: 200×60px or 400×120px for HD displays. After uploading, click "Update Site Settings" to save.
+                  This image is used for your site logo and share previews. For a large link preview, use a landscape image around 1200×630px (max 500KB). After uploading, click "Update Site Settings" to save.
                 </FormDescription>
                 {siteSettings?.logoUrl && !uploadedLogoUrl && (
                   <div className="mb-4 p-4 bg-muted rounded-lg">
@@ -256,7 +256,7 @@ export function AdminSettings() {
                       />
                     </FormControl>
                     <FormDescription>
-                      The main name of your site (e.g., "Nyo")
+                      The main name of your site and the title shown in shared links.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -278,7 +278,7 @@ export function AdminSettings() {
                       />
                     </FormControl>
                     <FormDescription>
-                      A short description displayed next to your logo (e.g., "Premium Cannabis")
+                      A short description displayed next to your logo and in shared link previews.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
