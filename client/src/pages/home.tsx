@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocation } from 'wouter';
+import { useLocation, useRoute } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -22,10 +22,11 @@ import logoImage from '@assets/1760547930027-D (1)_1760797751254.jpg';
 export default function HomePage() {
   const [language, setLanguage] = useState<Language>('en');
   const [selectedQuality, setSelectedQuality] = useState<string>('all');
-  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [showAdminLogin, setShowAdminLogin] = useState(false);
   const [adminCredentials, setAdminCredentials] = useState({ username: '', password: '' });
   const [, setLocation] = useLocation();
+  const [isProductRoute, productRouteParams] = useRoute<{ productId: string }>('/products/:productId');
+  const selectedProductId = isProductRoute ? productRouteParams.productId : null;
 
   const { data: categories = [] } = useCategories();
   const { data: products = [], isLoading } = useProducts(selectedQuality);
@@ -156,7 +157,7 @@ export default function HomePage() {
                       language,
                       location: 'catalog',
                     });
-                    setSelectedProductId(product.id);
+                    setLocation(`/products/${encodeURIComponent(product.id)}`);
                   }}
                 />
               ))}
@@ -292,7 +293,7 @@ export default function HomePage() {
         product={selectedProduct || null}
         language={language}
         isOpen={!!selectedProductId}
-        onClose={() => setSelectedProductId(null)}
+        onClose={() => setLocation('/', { replace: true })}
       />
       {/* Admin Login Modal */}
       <Dialog open={showAdminLogin} onOpenChange={setShowAdminLogin}>

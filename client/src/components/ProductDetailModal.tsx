@@ -2,13 +2,14 @@ import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { X, ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, MessageCircle, Share2 } from 'lucide-react';
 import { SiTelegram, SiMessenger, SiLine, SiWhatsapp } from 'react-icons/si';
 import { Product } from '@shared/schema';
 import { Language } from '@/types';
 import { useContactInfo } from '@/hooks/useContacts';
 import { useCategories } from '@/hooks/useCategories';
 import { trackEvent } from '@/lib/analytics';
+import { useToast } from '@/hooks/use-toast';
 
 const BADGE_COLORS = [
   'bg-emerald-600 text-white',
@@ -41,6 +42,7 @@ export function ProductDetailModal({ product, language, isOpen, onClose }: Produ
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const { data: contactInfo = [] } = useContactInfo();
   const { data: categories = [] } = useCategories();
+  const { toast } = useToast();
 
   useEffect(() => {
     if (isOpen) {
@@ -91,6 +93,45 @@ export function ProductDetailModal({ product, language, isOpen, onClose }: Produ
   const generateContactMessage = () => {
     const productName = (product.name as any)?.en || 'Product';
     return encodeURIComponent(`I'm interested in ${productName}`);
+  };
+
+  const handleShare = async () => {
+    const url = `${window.location.origin}/products/${encodeURIComponent(product.id)}`;
+    const shareTitle = (product.name as any)?.en || 'Product';
+    const shareText = (product.description as any)?.en || '';
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: shareTitle, text: shareText, url });
+        return;
+      } catch (error) {
+        if ((error as Error).name === 'AbortError') return;
+      }
+    }
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const input = document.createElement('textarea');
+        input.value = url;
+        input.setAttribute('readonly', '');
+        input.style.position = 'absolute';
+        input.style.left = '-9999px';
+        document.body.appendChild(input);
+        input.select();
+        const copied = document.execCommand('copy');
+        input.remove();
+        if (!copied) throw new Error('Copy failed');
+      }
+      toast({ title: 'Product link copied', description: url });
+    } catch {
+      toast({
+        title: 'Unable to copy link',
+        description: 'You can copy the product URL from your browser address bar.',
+        variant: 'destructive',
+      });
+    }
   };
 
   const getContactUrl = (contact: any) => {
@@ -206,7 +247,20 @@ export function ProductDetailModal({ product, language, isOpen, onClose }: Produ
               </Badge>
             </div>
             
-            <h2 className="text-2xl font-bold mb-4">{name}</h2>
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <h2 className="text-2xl font-bold">{name}</h2>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleShare}
+                aria-label="Share product"
+                data-testid="button-share-product"
+              >
+                <Share2 className="h-4 w-4" />
+                <span>Share</span>
+              </Button>
+            </div>
             <p className={`text-muted-foreground mb-6 ${
               language === 'my' ? 'font-myanmar' : ''
             }`}>
