@@ -138,7 +138,14 @@ export function ResponsiveLogo() {
   return (
     <main className="min-h-screen bg-[#F5F5DC]">
       <ResponsiveHeader />
-      <section className="relative overflow-hidden bg-gradient-to-r from-primary to-secondary py-12 text-white sm:py-16">
+      <section className="relative flex min-h-[390px] items-center overflow-hidden bg-[#fff8bf] py-12 text-white sm:min-h-[460px] sm:py-16">
+        <img
+          src={logoImage}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-black/55" />
         <div className="relative z-10 mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
           <h1 className="mb-4 text-3xl font-bold md:text-6xl">
             DeeDo ZeeYo
