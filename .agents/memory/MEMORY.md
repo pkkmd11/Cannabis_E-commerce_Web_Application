@@ -1,1 +1,2 @@
 - [PWA updates](pwa-updates.md) — use update-aware registration so installed tabs reload when a new service worker activates.
+- [Mockup color compatibility](mockup-colors.md) — preserve source colors while adapting full hsl() tokens to the sandbox’s channel-based utilities.
