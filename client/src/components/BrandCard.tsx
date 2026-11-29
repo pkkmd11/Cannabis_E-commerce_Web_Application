@@ -27,7 +27,7 @@ export function BrandCard({
   const allLabel = currentLanguage === "my" ? "အားလုံး" : "All";
   const categoryHeading =
     currentLanguage === "my" ? "အမျိုးအစားများ" : "Explore categories";
-  const loginLabel = currentLanguage === "my" ? "အကောင့်ဝင်ရန်" : "Admin login";
+  const loginLabel = currentLanguage === "my" ? "အကောင့်ဝင်ရန်" : "Login";
 
   const chipClass =
     "inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border px-4 py-2 text-[12px] font-medium leading-tight tracking-[0.01em] transition-[background-color,border-color,color,box-shadow,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#365314] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F4F2E8] motion-reduce:transition-none";
