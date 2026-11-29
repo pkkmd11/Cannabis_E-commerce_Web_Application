@@ -7,7 +7,6 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { SiTelegram, SiMessenger, SiLine } from 'react-icons/si';
 import { MessageCircle, Search } from 'lucide-react';
-import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { ProductCard } from '@/components/ProductCard';
 import { ProductDetailModal } from '@/components/ProductDetailModal';
@@ -108,15 +107,6 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-[#F4F2E8] flex flex-col">
-      <Header 
-        currentLanguage={language}
-        onLanguageChange={(nextLanguage) => {
-          if (nextLanguage === language) return;
-          trackEvent('language_changed', { from: language, to: nextLanguage });
-          setLanguage(nextLanguage);
-        }}
-        onAdminLogin={handleAdminLogin}
-      />
       {/* Product Catalog */}
       <section id="products" className="scroll-mt-24 bg-[#F4F2E8] pb-10">
         <BrandCard
@@ -124,6 +114,12 @@ export default function HomePage() {
           selectedCategory={selectedQuality}
           currentLanguage={language}
           onCategorySelect={handleCategoryChange}
+          onLanguageChange={(nextLanguage) => {
+            if (nextLanguage === language) return;
+            trackEvent('language_changed', { from: language, to: nextLanguage });
+            setLanguage(nextLanguage);
+          }}
+          onAdminLogin={handleAdminLogin}
         />
         <div className="mx-auto max-w-7xl px-4 pt-1 sm:px-6 lg:px-8">
           <div className="relative mx-auto mb-5 max-w-4xl">
@@ -143,7 +139,7 @@ export default function HomePage() {
               aria-label={
                 language === 'my' ? 'ထုတ်ကုန်များကို ရှာဖွေပါ' : 'Search products'
               }
-              className="h-14 rounded-2xl border-[#365314]/10 bg-white/85 pl-14 pr-5 text-base shadow-[0_8px_24px_rgba(54,83,20,0.07)] placeholder:text-[#365314]/45 focus-visible:ring-[#365314] sm:h-16 sm:text-lg"
+              className="h-14 rounded-full border-[#365314]/10 bg-white/85 pl-14 pr-5 text-base shadow-[0_8px_24px_rgba(54,83,20,0.07)] placeholder:text-[#365314]/45 focus-visible:ring-[#365314] sm:h-16 sm:text-lg"
             />
           </div>
           {/* Product Grid */}
