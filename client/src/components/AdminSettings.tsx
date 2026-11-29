@@ -1,24 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQuery, useMutation } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from '@/components/ui/form';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { z } from 'zod';
-import { apiRequest, queryClient } from '@/lib/queryClient';
-import { Settings, Lock, User, Image as ImageIcon } from 'lucide-react';
-import { ObjectUploader } from '@/components/ObjectUploader';
-import type { SiteSettings } from '@shared/schema';
-import {
-  DEFAULT_SITE_DESCRIPTION,
-  DEFAULT_SITE_NAME,
-  getSiteImageUrl,
-} from '@shared/siteMetadata';
-import { ShareCardPreview } from '@/components/ShareCardPreview';
-import { getShareImageWarning } from '@/lib/shareImage';
+import { apiRequest } from '@/lib/queryClient';
+import { Settings, Lock, User } from 'lucide-react';
 
 const settingsFormSchema = z.object({
   currentPassword: z.string().min(1, 'Current password is required'),
@@ -37,20 +27,10 @@ const settingsFormSchema = z.object({
 
 type SettingsFormData = z.infer<typeof settingsFormSchema>;
 
-const siteSettingsSchema = z.object({
-  siteName: z.string().min(1, 'Site name is required'),
-  tagline: z.string().optional(),
-  logoUrl: z.string().nullable().optional(),
-});
-
-type SiteSettingsFormData = z.infer<typeof siteSettingsSchema>;
-
 export function AdminSettings() {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [currentUsername, setCurrentUsername] = useState('admin');
-  const [uploadedLogoUrl, setUploadedLogoUrl] = useState<string>('');
-  const [logoImageWarning, setLogoImageWarning] = useState<string | null>(null);
 
   useEffect(() => {
     // Get username from sessionStorage
@@ -69,64 +49,6 @@ export function AdminSettings() {
       confirmPassword: '',
     },
   });
-
-  // Site settings query and form
-  const { data: siteSettings } = useQuery<SiteSettings>({
-    queryKey: ['/api/settings'],
-  });
-
-  const siteSettingsForm = useForm<SiteSettingsFormData>({
-    resolver: zodResolver(siteSettingsSchema),
-    values: {
-      siteName: siteSettings?.siteName || DEFAULT_SITE_NAME,
-      tagline: siteSettings?.tagline || DEFAULT_SITE_DESCRIPTION,
-      logoUrl: siteSettings?.logoUrl || '',
-    },
-  });
-  const previewSiteName =
-    siteSettingsForm.watch('siteName')?.trim() || DEFAULT_SITE_NAME;
-  const previewTagline =
-    siteSettingsForm.watch('tagline')?.trim() || DEFAULT_SITE_DESCRIPTION;
-  const currentLogoUrl = siteSettingsForm.watch('logoUrl') || '';
-  const previewLogoUrl =
-    getSiteImageUrl(currentLogoUrl);
-
-  const updateSiteSettings = useMutation({
-    mutationFn: async (data: Partial<SiteSettingsFormData>) => {
-      const response = await apiRequest('PUT', '/api/settings', data);
-      if (!response.ok) throw new Error('Failed to update settings');
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
-      toast({
-        title: "Success",
-        description: "Site settings updated successfully",
-      });
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to update settings",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleSiteSettingsSubmit = async (data: SiteSettingsFormData) => {
-    const updateData: Partial<SiteSettingsFormData> = {
-      siteName: data.siteName,
-      tagline: data.tagline || undefined,
-      logoUrl: data.logoUrl?.trim() || null,
-    };
-    
-    console.log('Submitting site settings:', updateData);
-    
-    await updateSiteSettings.mutateAsync(updateData);
-    
-    // Reset the uploaded logo state after successful submission
-    setUploadedLogoUrl('');
-  };
 
   const handleSubmit = async (data: SettingsFormData) => {
     try {
@@ -188,171 +110,6 @@ export function AdminSettings() {
         <Settings className="w-6 h-6" />
         <h2 className="text-2xl font-bold">Admin Settings</h2>
       </div>
-
-      {/* Site Settings Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Site Branding</CardTitle>
-          <CardDescription>
-            Your site name, tagline, and logo are also used as the title, description, and image when people share your site.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Form {...siteSettingsForm}>
-            <form onSubmit={siteSettingsForm.handleSubmit(handleSiteSettingsSubmit)} className="space-y-6">
-              {/* Logo Upload */}
-              <div className="space-y-2">
-                <FormLabel className="flex items-center gap-2">
-                  <ImageIcon className="w-4 h-4" />
-                  Site Logo
-                </FormLabel>
-                <FormDescription>
-                  This image is used for your site logo and share previews. For a large link preview, use a landscape image around 1200×630px (max 500KB). After uploading, click "Update Site Settings" to save.
-                </FormDescription>
-                {currentLogoUrl && !uploadedLogoUrl && (
-                  <div className="mb-4 p-4 bg-muted rounded-lg">
-                    <p className="text-sm text-muted-foreground mb-2">Current logo:</p>
-                    <img 
-                      src={currentLogoUrl}
-                      alt="Current logo" 
-                      className="h-16 object-contain"
-                    />
-                  </div>
-                )}
-                <ObjectUploader
-                  preserveAspectRatio
-                  onImageDimensions={({ width, height }) => {
-                    setLogoImageWarning(getShareImageWarning(width, height));
-                  }}
-                  onComplete={(urls: string[]) => {
-                    if (urls.length > 0) {
-                      console.log('Logo uploaded successfully:', urls[0]);
-                      setUploadedLogoUrl(urls[0]);
-                      siteSettingsForm.setValue('logoUrl', urls[0]);
-                      toast({
-                        title: "Logo uploaded",
-                        description: "Click 'Update Site Settings' to save the changes.",
-                      });
-                    }
-                  }}
-                  maxNumberOfFiles={1}
-                  maxFileSize={500 * 1024}
-                  buttonClassName="w-full"
-                >
-                  <ImageIcon className="w-4 h-4 mr-2" />
-                  Upload Logo
-                </ObjectUploader>
-                {logoImageWarning && (
-                  <div
-                    role="alert"
-                    className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
-                  >
-                    {logoImageWarning}
-                  </div>
-                )}
-                {uploadedLogoUrl && (
-                  <div className="mt-4 p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
-                    <p className="text-sm text-green-600 dark:text-green-400 mb-2">New logo uploaded:</p>
-                    <img 
-                      src={uploadedLogoUrl} 
-                      alt="New logo" 
-                      className="h-16 object-contain"
-                    />
-                  </div>
-                )}
-                {currentLogoUrl && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                      siteSettingsForm.setValue('logoUrl', '', { shouldDirty: true });
-                      setUploadedLogoUrl('');
-                      setLogoImageWarning(null);
-                    }}
-                    disabled={updateSiteSettings.isPending}
-                    data-testid="button-use-default-share-image"
-                  >
-                    Use default share image
-                  </Button>
-                )}
-              </div>
-
-              <ShareCardPreview
-                siteName={previewSiteName}
-                tagline={previewTagline}
-                logoUrl={previewLogoUrl}
-              />
-
-              {/* Site Name */}
-              <FormField
-                control={siteSettingsForm.control}
-                name="siteName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Site Name</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="Enter site name" 
-                        {...field}
-                        data-testid="input-site-name"
-                      />
-                    </FormControl>
-                    <FormDescription>
-                      The main name of your site and the title shown in shared links.
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Tagline */}
-              <FormField
-                control={siteSettingsForm.control}
-                name="tagline"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Tagline (optional)</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="Enter tagline" 
-                        {...field}
-                        data-testid="input-tagline"
-                      />
-                    </FormControl>
-                    <FormDescription>
-                      A short description displayed next to your logo and in shared link previews.
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="flex justify-end gap-4 pt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    siteSettingsForm.reset();
-                    setUploadedLogoUrl('');
-                    setLogoImageWarning(null);
-                  }}
-                  disabled={updateSiteSettings.isPending}
-                  data-testid="button-cancel-site-settings"
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  type="submit"
-                  disabled={updateSiteSettings.isPending}
-                  data-testid="button-save-site-settings"
-                >
-                  {updateSiteSettings.isPending ? 'Updating...' : 'Update Site Settings'}
-                </Button>
-              </div>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
 
       {/* Admin Credentials Card */}
       <Card>
