@@ -40,9 +40,23 @@ function resolveIconPath(src) {
     throw new Error(`icon src must be a same-origin path beginning with "/": ${String(src)}`);
   }
 
+  const rawPath = src.split(/[?#]/, 1)[0];
+  let decodedPath;
+  try {
+    decodedPath = decodeURIComponent(rawPath);
+  } catch {
+    throw new Error(`icon src contains invalid URL encoding: ${src}`);
+  }
+  if (
+    decodedPath.includes("\\") ||
+    decodedPath.split("/").some((segment) => segment === "." || segment === "..")
+  ) {
+    throw new Error(`icon src must not contain path traversal segments: ${src}`);
+  }
+
   const url = new URL(src, "https://pwa-icon-check.invalid");
-  const decodedPath = decodeURIComponent(url.pathname);
-  const filePath = path.resolve(publicRoot, `.${decodedPath}`);
+  const resolvedPath = decodeURIComponent(url.pathname);
+  const filePath = path.resolve(publicRoot, `.${resolvedPath}`);
   if (filePath !== publicRoot && !filePath.startsWith(`${publicRoot}${path.sep}`)) {
     throw new Error(`icon src points outside the public directory: ${src}`);
   }

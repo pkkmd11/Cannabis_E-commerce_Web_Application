@@ -152,6 +152,58 @@ test("rejects a missing icon referenced by the manifest", async () => {
   assert.match(result.stderr, /Manifest icon 1 file does not exist: \/icons\/missing\.png/);
 });
 
+test("rejects traversal paths before resolving files outside the public directory", async () => {
+  const { root, publicDir } = await createFixture();
+  await writeFile(path.join(root, "client", "outside.png"), png(180, 180));
+  await writeFile(path.join(publicDir, "outside.png"), png(180, 180));
+  await writeFile(
+    path.join(publicDir, "site.webmanifest"),
+    JSON.stringify({
+      icons: [{ src: "/../outside.png", sizes: "180x180", type: "image/png" }],
+    }),
+  );
+
+  const result = runChecker(root);
+
+  assert.equal(result.status, 1);
+  assert.match(
+    result.stderr,
+    /Manifest icon 1: icon src must not contain path traversal segments: \/\.\.\/outside\.png/,
+  );
+});
+
+test("rejects encoded traversal paths", async () => {
+  const { root, publicDir } = await createFixture();
+  await writeFile(
+    path.join(publicDir, "site.webmanifest"),
+    JSON.stringify({
+      icons: [{ src: "/%2e%2e/outside.png", sizes: "180x180", type: "image/png" }],
+    }),
+  );
+
+  const result = runChecker(root);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /icon src must not contain path traversal segments/);
+});
+
+for (const src of ["//example.com/icon.png", "icons/icon-180.png"]) {
+  test(`rejects non-local manifest icon URL ${JSON.stringify(src)}`, async () => {
+    const { root, publicDir } = await createFixture();
+    await writeFile(
+      path.join(publicDir, "site.webmanifest"),
+      JSON.stringify({
+        icons: [{ src, sizes: "180x180", type: "image/png" }],
+      }),
+    );
+
+    const result = runChecker(root);
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /icon src must be a same-origin path beginning with "\/"/);
+  });
+}
+
 test("rejects icon dimensions that do not match the required size", async () => {
   const { root, iconsDir } = await createFixture();
   await writeFile(path.join(iconsDir, "icon-192.png"), png(191, 192));
