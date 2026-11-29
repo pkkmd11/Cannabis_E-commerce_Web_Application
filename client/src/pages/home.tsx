@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useLocation, useRoute } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -6,7 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { SiTelegram, SiMessenger, SiLine } from 'react-icons/si';
-import { MessageCircle, Search } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
+import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { ProductCard } from '@/components/ProductCard';
 import { ProductDetailModal } from '@/components/ProductDetailModal';
@@ -17,23 +18,10 @@ import { Language } from '@/types';
 import { useCategories } from '@/hooks/useCategories';
 import { trackEvent } from '@/lib/analytics';
 import { BrandCard } from '@/components/BrandCard';
-import { MarketplaceNav } from '@/components/MarketplaceNav';
-import { Input } from '@/components/ui/input';
-
-function localizedSearchValues(value: unknown): string[] {
-  if (typeof value === 'string') return [value];
-  if (value && typeof value === 'object') {
-    return Object.values(value).filter(
-      (item): item is string => typeof item === 'string',
-    );
-  }
-  return [];
-}
 
 export default function HomePage() {
   const [language, setLanguage] = useState<Language>('en');
   const [selectedQuality, setSelectedQuality] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState('');
   const [showAdminLogin, setShowAdminLogin] = useState(false);
   const [adminCredentials, setAdminCredentials] = useState({ username: '', password: '' });
   const [, setLocation] = useLocation();
@@ -45,33 +33,11 @@ export default function HomePage() {
   const { data: selectedProduct } = useProduct(selectedProductId || '');
   const { data: faqItems = [] } = useFaqItems();
   const { data: contactInfo = [] } = useContactInfo();
-  const filteredProducts = useMemo(() => {
-    const query = searchQuery.trim().toLocaleLowerCase();
-    if (!query) return products;
-
-    return products.filter((product) => {
-      const searchableText = [
-        product.quality,
-        ...localizedSearchValues(product.name),
-        ...localizedSearchValues(product.description),
-      ]
-        .join(' ')
-        .toLocaleLowerCase();
-
-      return searchableText.includes(query);
-    });
-  }, [products, searchQuery]);
 
   const handleCategoryChange = (category: string) => {
     if (category === selectedQuality) return;
     trackEvent('category_selected', { category, language });
     setSelectedQuality(category);
-  };
-
-  const handleLanguageChange = (nextLanguage: Language) => {
-    if (nextLanguage === language) return;
-    trackEvent('language_changed', { from: language, to: nextLanguage });
-    setLanguage(nextLanguage);
   };
 
   const handleAdminLogin = () => {
@@ -113,41 +79,48 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F2E8] flex flex-col">
-      <MarketplaceNav
+    <div className="min-h-screen bg-[#F5F5DC] flex flex-col">
+      <Header 
         currentLanguage={language}
-        onLanguageChange={handleLanguageChange}
+        onLanguageChange={(nextLanguage) => {
+          if (nextLanguage === language) return;
+          trackEvent('language_changed', { from: language, to: nextLanguage });
+          setLanguage(nextLanguage);
+        }}
         onAdminLogin={handleAdminLogin}
       />
+      <BrandCard
+        categories={categories}
+        selectedCategory={selectedQuality}
+        currentLanguage={language}
+        onCategorySelect={handleCategoryChange}
+      />
       {/* Product Catalog */}
-      <section id="products" className="scroll-mt-24 bg-[#F4F2E8] pb-10">
-        <BrandCard
-          categories={categories}
-          selectedCategory={selectedQuality}
-          currentLanguage={language}
-          onCategorySelect={handleCategoryChange}
-        />
-        <div className="mx-auto max-w-7xl px-4 pt-1 sm:px-6 lg:px-8">
-          <div className="relative mx-auto mb-5 max-w-4xl">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#365314]/55"
-            />
-            <Input
-              type="search"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder={
-                language === 'my'
-                  ? 'ထုတ်ကုန်များကို ရှာဖွေပါ'
-                  : 'Search products and descriptions'
-              }
-              aria-label={
-                language === 'my' ? 'ထုတ်ကုန်များကို ရှာဖွေပါ' : 'Search products'
-              }
-              className="h-14 rounded-full border-[#365314]/10 bg-white/85 pl-14 pr-5 text-base shadow-[0_8px_24px_rgba(54,83,20,0.07)] placeholder:text-[#365314]/45 focus-visible:ring-[#365314] sm:h-16 sm:text-lg"
-            />
+      <section id="products" className="py-12 bg-[#F5F5DC]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Quality Filter Buttons */}
+          <div className="flex flex-wrap justify-center gap-3 mb-8">
+            <Button
+              variant={selectedQuality === 'all' ? 'default' : 'outline'}
+              size="sm"
+              className={`px-4 py-2 text-sm font-medium ${language === 'my' ? 'font-myanmar' : ''}`}
+              onClick={() => handleCategoryChange('all')}
+            >
+              {language === 'my' ? 'ကုန်ပစ္စည်းအားလုံး' : 'All Products'}
+            </Button>
+            {categories.map((cat) => (
+              <Button
+                key={cat.slug}
+                variant={selectedQuality === cat.slug ? 'default' : 'outline'}
+                size="sm"
+                className={`px-4 py-2 text-sm font-medium ${language === 'my' ? 'font-myanmar' : ''}`}
+                onClick={() => handleCategoryChange(cat.slug)}
+              >
+                {(cat.name as any)[language]}
+              </Button>
+            ))}
           </div>
+
           {/* Product Grid */}
           {isLoading ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
@@ -161,7 +134,7 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-              {filteredProducts.map((product) => (
+              {products.map((product) => (
                 <ProductCard
                   key={product.id}
                   product={product}
@@ -180,13 +153,9 @@ export default function HomePage() {
             </div>
           )}
 
-          {filteredProducts.length === 0 && !isLoading && (
+          {products.length === 0 && !isLoading && (
             <div className="text-center py-12">
-              <p className="text-muted-foreground">
-                {searchQuery.trim()
-                  ? 'No products match your search.'
-                  : 'No products found in this category.'}
-              </p>
+              <p className="text-muted-foreground">No products found in this category.</p>
             </div>
           )}
         </div>
