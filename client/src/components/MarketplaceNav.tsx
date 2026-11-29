@@ -29,6 +29,7 @@ export function MarketplaceNav({
   const [isScrolled, setIsScrolled] = useState(false);
   const navbarRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -73,6 +74,26 @@ export function MarketplaceNav({
 
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const handleOutsidePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (
+        menuRef.current?.contains(target) ||
+        menuButtonRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setMobileMenuOpen(false);
+    };
+
+    document.addEventListener("pointerdown", handleOutsidePointerDown);
+    return () =>
+      document.removeEventListener("pointerdown", handleOutsidePointerDown);
   }, [mobileMenuOpen]);
 
   const navigateToSection = (sectionId: string) => {
@@ -146,61 +167,70 @@ export function MarketplaceNav({
           Login
         </Button>
 
-        <Button
-          ref={menuButtonRef}
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-          aria-expanded={mobileMenuOpen}
-          aria-controls="marketplace-mobile-menu"
-          onClick={() => setMobileMenuOpen((open) => !open)}
-          data-testid="button-mobile-menu"
-          className="h-10 w-10 rounded-lg text-[#365314] hover:bg-[#365314]/[0.06] md:hidden"
-        >
-          {mobileMenuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
-        </Button>
+        <div className="relative md:hidden">
+          <Button
+            ref={menuButtonRef}
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={
+              mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"
+            }
+            aria-expanded={mobileMenuOpen}
+            aria-controls="marketplace-mobile-menu"
+            onClick={() => setMobileMenuOpen((open) => !open)}
+            data-testid="button-mobile-menu"
+            className="h-10 w-10 rounded-lg text-[#365314] hover:bg-[#365314]/[0.06]"
+          >
+            {mobileMenuOpen ? (
+              <X aria-hidden="true" />
+            ) : (
+              <Menu aria-hidden="true" />
+            )}
+          </Button>
 
-        <AnimatePresence initial={false}>
-          {mobileMenuOpen && (
-            <motion.nav
-              id="marketplace-mobile-menu"
-              aria-label="Mobile navigation"
-              initial={reduceMotion ? false : { opacity: 0, y: -5 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduceMotion ? undefined : { opacity: 0, y: -5 }}
-              transition={{ duration: reduceMotion ? 0 : 0.16, ease: "easeOut" }}
-              className="absolute left-0 right-0 top-full border-b border-[#365314]/10 bg-[#F4F2E8] px-4 pb-3 pt-1 shadow-[0_8px_18px_rgba(54,83,20,0.08)] md:hidden"
-            >
-              {NAV_ITEMS.map(({ id, label }) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => navigateToSection(id)}
-                  aria-current={activeSection === id ? "location" : undefined}
-                  className={`flex min-h-11 w-full items-center border-b border-[#365314]/[0.07] px-2 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#365314] ${
-                    activeSection === id
-                      ? "text-[#365314]"
-                      : "text-[#1F2937]/70 hover:text-[#365314]"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onAdminLogin();
-                }}
-                data-testid="button-admin-login-mobile"
-                className="flex min-h-11 w-full items-center px-2 text-left text-sm font-medium text-[#365314] transition-colors hover:text-[#1F2937] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#365314]"
+          <AnimatePresence initial={false}>
+            {mobileMenuOpen && (
+              <motion.nav
+                ref={menuRef}
+                id="marketplace-mobile-menu"
+                aria-label="Mobile navigation"
+                initial={reduceMotion ? false : { opacity: 0, y: -5, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={reduceMotion ? undefined : { opacity: 0, y: -5, scale: 0.98 }}
+                transition={{ duration: reduceMotion ? 0 : 0.16, ease: "easeOut" }}
+                className="absolute right-0 top-[calc(100%+0.5rem)] z-[60] w-64 max-w-[calc(100vw-2rem)] origin-top-right rounded-2xl border border-[#365314]/10 bg-[#F4F2E8] p-2 shadow-[0_10px_24px_rgba(54,83,20,0.16)] md:hidden"
               >
-                Login
-              </button>
-            </motion.nav>
-          )}
-        </AnimatePresence>
+                {NAV_ITEMS.map(({ id, label }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => navigateToSection(id)}
+                    aria-current={activeSection === id ? "location" : undefined}
+                    className={`flex min-h-11 w-full items-center rounded-xl border-b border-[#365314]/[0.07] px-3 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#365314] ${
+                      activeSection === id
+                        ? "text-[#365314]"
+                        : "text-[#1F2937]/70 hover:bg-[#365314]/[0.05] hover:text-[#365314]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onAdminLogin();
+                  }}
+                  data-testid="button-admin-login-mobile"
+                  className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-medium text-[#365314] transition-colors hover:bg-[#365314]/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#365314]"
+                >
+                  Login
+                </button>
+              </motion.nav>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
     </header>
   );

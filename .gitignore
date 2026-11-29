@@ -33,6 +33,8 @@ pids/
 # Testing
 coverage/
 .nyc_output/
+playwright-report/
+test-results/
 
 # IDE and editors
 .idea/
