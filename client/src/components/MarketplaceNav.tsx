@@ -131,6 +131,15 @@ export function MarketplaceNav({
       }`}
     >
       <div className="relative mx-auto flex h-full max-w-7xl items-center justify-end gap-3 px-4 sm:px-6 lg:px-8">
+        <img
+          src="/deedozeeyo-logo.png"
+          alt="DeeDo ZeeYo logo"
+          width={36}
+          height={36}
+          decoding="async"
+          data-testid="sticky-bar-logo"
+          className="mr-auto h-8 w-8 shrink-0 object-contain sm:h-9 sm:w-9 md:h-10 md:w-10"
+        />
         <nav
           aria-label="Main navigation"
           className="hidden h-full items-center gap-4 md:flex lg:gap-6"

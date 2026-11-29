@@ -118,3 +118,45 @@ test("mobile menu is a compact popover, closes outside, and navigates", async ({
   await expect(menu).toBeHidden();
   await expect(page.getByRole("dialog")).toBeVisible();
 });
+
+test("navbar logo scales inside the fixed bar and favicon assets load", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("heading", { name: "DeeDo ZeeYo" }).waitFor();
+
+  const navbar = page.locator('header[aria-label="Marketplace navigation"]');
+  const logo = page.getByTestId("sticky-bar-logo");
+
+  for (const { width, expectedLogoSize } of [
+    { width: 390, expectedLogoSize: 32 },
+    { width: 700, expectedLogoSize: 36 },
+    { width: 1280, expectedLogoSize: 40 },
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    const navbarBox = await navbar.boundingBox();
+    const logoBox = await logo.boundingBox();
+    expect(navbarBox?.height).toBe(48);
+    expect(logoBox?.height).toBe(expectedLogoSize);
+    expect(logoBox!.height).toBeLessThan(navbarBox!.height);
+    await expect(logo).toHaveJSProperty("naturalWidth", 512);
+  }
+
+  const faviconPaths = await page.locator('link[rel="icon"]').evaluateAll((links) =>
+    links.map((link) => new URL((link as HTMLLinkElement).href).pathname),
+  );
+  expect(faviconPaths).toContain("/favicon.ico");
+  expect(faviconPaths).toContain("/icons/icon-16.png");
+  expect(faviconPaths).toContain("/icons/icon-32.png");
+  expect(faviconPaths).toContain("/deedozeeyo-logo.png");
+
+  for (const path of [
+    "/favicon.ico",
+    "/icons/icon-16.png",
+    "/icons/icon-32.png",
+    "/deedozeeyo-logo.png",
+  ]) {
+    const response = await page.request.get(path);
+    expect(response.ok(), `${path} should load`).toBe(true);
+  }
+});
