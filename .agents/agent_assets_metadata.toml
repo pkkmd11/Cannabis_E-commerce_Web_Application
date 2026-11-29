@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "aUcAd34aqG1TywR8m59nq"
+uri = "file://ARCHITECTURE.md"
+type = "text"
+title = "DeeDo ZeeYo Architecture"
+description = "Source-grounded overview of the current frontend, API, database, storage, deployment, tests, and security findings."
+logical_id = "23715eae-f5f7-4d31-bea9-f3ecf06a47f4"
+content_hash = "sha256:13b9cff1b7f86252006f1af4de1255250c1611c7a3b10890c2c2eaf6e7624cd8"
+size = 45445
+mtime_ms = 1795942363376
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:23afff4e-8ffb-4058-8fde-5cf397247968/23715eae-f5f7-4d31-bea9-f3ecf06a47f4/ec07c327-ba31-4a4e-84ee-be74df728cc0"
+storage_version_token = "1795942440411533"
+content_type = "text/markdown"
