@@ -17,6 +17,7 @@ import { Language } from '@/types';
 import { useCategories } from '@/hooks/useCategories';
 import { trackEvent } from '@/lib/analytics';
 import { BrandCard } from '@/components/BrandCard';
+import { MarketplaceNav } from '@/components/MarketplaceNav';
 import { Input } from '@/components/ui/input';
 
 function localizedSearchValues(value: unknown): string[] {
@@ -67,6 +68,12 @@ export default function HomePage() {
     setSelectedQuality(category);
   };
 
+  const handleLanguageChange = (nextLanguage: Language) => {
+    if (nextLanguage === language) return;
+    trackEvent('language_changed', { from: language, to: nextLanguage });
+    setLanguage(nextLanguage);
+  };
+
   const handleAdminLogin = () => {
     setShowAdminLogin(true);
   };
@@ -107,6 +114,11 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-[#F4F2E8] flex flex-col">
+      <MarketplaceNav
+        currentLanguage={language}
+        onLanguageChange={handleLanguageChange}
+        onAdminLogin={handleAdminLogin}
+      />
       {/* Product Catalog */}
       <section id="products" className="scroll-mt-24 bg-[#F4F2E8] pb-10">
         <BrandCard
@@ -114,12 +126,6 @@ export default function HomePage() {
           selectedCategory={selectedQuality}
           currentLanguage={language}
           onCategorySelect={handleCategoryChange}
-          onLanguageChange={(nextLanguage) => {
-            if (nextLanguage === language) return;
-            trackEvent('language_changed', { from: language, to: nextLanguage });
-            setLanguage(nextLanguage);
-          }}
-          onAdminLogin={handleAdminLogin}
         />
         <div className="mx-auto max-w-7xl px-4 pt-1 sm:px-6 lg:px-8">
           <div className="relative mx-auto mb-5 max-w-4xl">
