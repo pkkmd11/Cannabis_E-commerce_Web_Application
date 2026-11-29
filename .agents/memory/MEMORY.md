@@ -1,1 +1,2 @@
 - [PWA updates](pwa-updates.md) — use update-aware registration so installed tabs reload when a new service worker activates.
+- [PWA image precaching](pwa-image-precaching.md) — optimize imported images below Workbox’s default 2 MiB precache limit.

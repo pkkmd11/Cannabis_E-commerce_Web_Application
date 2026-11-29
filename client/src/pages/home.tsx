@@ -17,7 +17,7 @@ import { useContactInfo } from '@/hooks/useContacts';
 import { Language } from '@/types';
 import { useCategories } from '@/hooks/useCategories';
 import { trackEvent } from '@/lib/analytics';
-import logoImage from '@assets/1760547930027-D (1)_1760797751254.jpg';
+import { BrandCard } from '@/components/BrandCard';
 
 export default function HomePage() {
   const [language, setLanguage] = useState<Language>('en');
@@ -89,25 +89,7 @@ export default function HomePage() {
         }}
         onAdminLogin={handleAdminLogin}
       />
-      {/*
-       * Hero Section (hidden from the preview)
-       * <section className="bg-gradient-to-r from-primary to-secondary text-white py-16 relative overflow-hidden">
-       *   <div className="absolute inset-0 flex items-center justify-center opacity-10 pointer-events-none">
-       *     <img
-       *       src={logoImage}
-       *       alt="DeeDo ZeeYo Logo Watermark"
-       *       className="max-w-md max-h-96 object-contain"
-       *     />
-       *   </div>
-       *   <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
-       *     <h2 className="md:text-6xl font-bold mb-4 font-myanmar text-[24px]">DeeDo ZeeYo</h2>
-       *     <p className="text-xl md:text-2xl mb-8 opacity-90">
-       *       Premium Quality Cannabis Products
-       *     </p>
-       *     <p className="text-lg max-w-2xl mx-auto opacity-80">(အဖူးအပွင့်များ ဝေဝေဆာ "DeeDo ZeeYo"မှာ လိုအပ်ရာကို ရှာဖွေပါ လွယ်ကူရိုးရှင်းစွာ)</p>
-       *   </div>
-       * </section>
-       */}
+      <BrandCard />
       {/* Product Catalog */}
       <section id="products" className="py-12 bg-[#F5F5DC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
