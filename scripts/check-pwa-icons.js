@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const publicRoot = path.join(projectRoot, "client", "public");
 const manifestPath = path.join(publicRoot, "site.webmanifest");
+const htmlPath = path.join(projectRoot, "client", "index.html");
+const appleTouchIconPath = "/icons/icon-180.png";
 const requiredIcons = [
   { path: "/icons/icon-180.png", size: 180 },
   { path: "/icons/icon-192.png", size: 192 },
@@ -45,6 +47,79 @@ function resolveIconPath(src) {
     throw new Error(`icon src points outside the public directory: ${src}`);
   }
   return filePath;
+}
+
+function getAttributes(tag) {
+  const attributes = new Map();
+  const attributePattern = /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  let match;
+
+  while ((match = attributePattern.exec(tag)) !== null) {
+    const name = match[1].toLowerCase();
+    const value = match[2] ?? match[3] ?? match[4] ?? "";
+    attributes.set(name, value);
+  }
+
+  return attributes;
+}
+
+async function checkAppleTouchIcon() {
+  let html;
+  try {
+    html = await readFile(htmlPath, "utf8");
+  } catch (error) {
+    addError(`Could not read client/index.html: ${error.message}`);
+    return;
+  }
+
+  const links = [...html.matchAll(/<link\b[^>]*>/gi)]
+    .map(([tag]) => getAttributes(tag))
+    .filter((attributes) =>
+      (attributes.get("rel") ?? "").toLowerCase().split(/\s+/).includes("apple-touch-icon"),
+    );
+
+  if (links.length !== 1) {
+    addError(`client/index.html must declare exactly one apple-touch-icon link; found ${links.length}.`);
+  }
+
+  for (const [index, attributes] of links.entries()) {
+    const label = `Apple touch icon link ${index + 1}`;
+    if (attributes.get("sizes") !== "180x180") {
+      addError(`${label} must declare sizes "180x180"; found ${String(attributes.get("sizes"))}.`);
+    }
+
+    const href = attributes.get("href");
+    let filePath;
+    try {
+      filePath = resolveIconPath(href);
+    } catch (error) {
+      addError(`${label}: ${error.message}`);
+      continue;
+    }
+
+    if (filePath !== path.join(publicRoot, appleTouchIconPath.slice(1))) {
+      addError(`${label} must reference ${appleTouchIconPath}; found ${href}.`);
+      continue;
+    }
+
+    let buffer;
+    try {
+      buffer = await readFile(filePath);
+    } catch {
+      addError(`${label} file does not exist: ${href}`);
+      continue;
+    }
+
+    const dimensions = readPngDimensions(buffer, href);
+    if (
+      dimensions &&
+      (dimensions.width !== 180 || dimensions.height !== 180)
+    ) {
+      addError(
+        `${label} image must be 180x180; found ${dimensions.width}x${dimensions.height}.`,
+      );
+    }
+  }
 }
 
 async function checkIcon(icon, label) {
@@ -121,6 +196,8 @@ async function main() {
     }
   }
 
+  await checkAppleTouchIcon();
+
   if (errors.length > 0) {
     console.error("PWA icon check failed:");
     for (const error of errors) console.error(`- ${error}`);
@@ -128,7 +205,9 @@ async function main() {
     return;
   }
 
-  console.log("PWA manifest and required 180px, 192px, and 512px PNG icons are valid.");
+  console.log(
+    "PWA manifest, Apple touch icon metadata, and required 180px, 192px, and 512px PNG icons are valid.",
+  );
 }
 
 await main();
