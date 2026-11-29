@@ -159,4 +159,10 @@ test("navbar logo scales inside the fixed bar and favicon assets load", async ({
     const response = await page.request.get(path);
     expect(response.ok(), `${path} should load`).toBe(true);
   }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Scroll to top" }).click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
