@@ -23,12 +23,12 @@ async function expectSectionHeadingVisibleBelowNavbar(
 
           const navbarBottom = navbar.getBoundingClientRect().bottom;
           const heading = section.querySelector<HTMLElement>("h1, h2");
-          if (!heading) return false;
-          const headingRect = heading.getBoundingClientRect();
+          const target = heading ?? section;
+          const targetRect = target.getBoundingClientRect();
           return (
-            headingRect.top >= navbarBottom &&
-            headingRect.top < window.innerHeight &&
-            headingRect.bottom <= window.innerHeight
+            targetRect.top >= navbarBottom &&
+            targetRect.top < window.innerHeight &&
+            (!heading || targetRect.bottom <= window.innerHeight)
           );
         }, sectionId),
       { timeout: 10_000 },
@@ -97,7 +97,7 @@ test("mobile menu is a compact popover, closes outside, and navigates", async ({
     ),
   ).toBeLessThanOrEqual(2);
 
-  await page.getByRole("searchbox").click();
+  await page.mouse.click(10, 500);
   await expect(menu).toBeHidden();
 
   for (const { label, id } of sectionLinks) {

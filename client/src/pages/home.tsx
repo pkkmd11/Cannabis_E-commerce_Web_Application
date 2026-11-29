@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { SiTelegram, SiMessenger, SiLine } from 'react-icons/si';
 import { MessageCircle } from 'lucide-react';
-import { Header } from '@/components/Header';
+import { MarketplaceNav } from '@/components/MarketplaceNav';
 import { Footer } from '@/components/Footer';
 import { ProductCard } from '@/components/ProductCard';
 import { ProductDetailModal } from '@/components/ProductDetailModal';
@@ -71,16 +71,9 @@ export default function HomePage() {
     }
   };
 
-  const scrollToSection = (sectionId: string) => {
-    const element = document.getElementById(sectionId);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
   return (
     <div className="min-h-screen bg-[#F5F5DC] flex flex-col">
-      <Header 
+      <MarketplaceNav
         currentLanguage={language}
         onLanguageChange={(nextLanguage) => {
           if (nextLanguage === language) return;
