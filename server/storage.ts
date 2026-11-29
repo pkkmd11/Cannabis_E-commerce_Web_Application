@@ -761,5 +761,5 @@ export class DbStorage implements IStorage {
   }
 }
 
-// Use database storage if DATABASE_URL is available, otherwise use memory storage
-export const storage = process.env.DATABASE_URL ? new DbStorage() : new MemStorage();
+// Database startup requires a configured URL, so all environments use database storage.
+export const storage = new DbStorage();

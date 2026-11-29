@@ -342,16 +342,11 @@ product's raw quality string when no matching category is found.
 
 ### Connection and storage selection
 
-- `server/database.ts` uses `NEW_PG_DATABASE_URL` first, then `DATABASE_URL`,
-  and creates one Drizzle instance with the shared schema.
-- `drizzle.config.ts` uses only `DATABASE_URL` for `npm run db:push`.
-- `server/storage.ts` selects `DbStorage` only when `process.env.DATABASE_URL`
-  exists; otherwise it selects `MemStorage`.
-- Because `database.ts` throws if neither database URL exists, the apparent
-  in-memory fallback is not a reliable no-database boot path. Also, if only
-  `NEW_PG_DATABASE_URL` is provided, the database module can connect while the
-  storage selector chooses `MemStorage`. Keep these variables aligned until
-  connection and adapter selection are unified.
+- `server/config.ts` provides the shared database URL resolver. It prefers
+  `NEW_PG_DATABASE_URL`, falls back to `DATABASE_URL`, and fails clearly when
+  neither is configured.
+- Both `server/database.ts` and `drizzle.config.ts` use that resolver, and
+  runtime storage always uses the database adapter.
 
 `server/index.ts` creates/inserts the `categories` table with raw SQL at startup.
 Other tables are represented in Drizzle and are expected to be provisioned with
@@ -516,8 +511,8 @@ secret manager; do not commit them.
 
 | Variable | Current code use |
 |---|---|
-| `DATABASE_URL` | Drizzle Kit connection; also selects `DbStorage`. |
-| `NEW_PG_DATABASE_URL` | Preferred database URL in `server/database.ts`; not used by the `storage` selector or Drizzle config. |
+| `DATABASE_URL` | Fallback database URL for runtime and Drizzle Kit. |
+| `NEW_PG_DATABASE_URL` | Preferred database URL for runtime and Drizzle Kit. |
 | `PORT` | Express listen port; defaults to 5000. |
 | `NODE_ENV` | Chooses development Vite middleware versus production static serving. |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Create the active Cloudflare R2 S3 client. |
@@ -588,7 +583,6 @@ This section reports code-visible risks; it is not a security scan.
 | API request logger captures JSON response bodies. | Medium: accidental data exposure in logs. | Log status, route and timing only; redact bodies. |
 | `objectStorage.ts` has inline ACL stubs that allow access. | Critical if this unused path is activated. | Remove or implement real ACL checks before adding routes that use it. |
 | No rate limiter/security-header middleware is visible in `server/index.ts`. | Medium. | Add appropriate rate limits and security headers after reviewing proxy and API needs. |
-| Storage/database URL selection differs across `database.ts`, `storage.ts`, and `drizzle.config.ts`. | Medium: can select inconsistent persistence or fail deployment. | Normalize to a single required URL resolver and test each supported environment. |
 | Product/category relation is a string without a foreign key. | Medium: stale category slugs and mismatched filters are possible. | Add migration/validation policy if category renames/deletes must preserve product consistency. |
 
 Positive controls visible in code include bcrypt password hashing/checking,

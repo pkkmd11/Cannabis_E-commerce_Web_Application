@@ -19,3 +19,18 @@ export const env = {
   NODE_ENV: process.env.NODE_ENV || 'development',
   PORT: process.env.PORT || '5000',
 };
+
+export function resolveDatabaseUrl(
+  environment: Pick<NodeJS.ProcessEnv, "NEW_PG_DATABASE_URL" | "DATABASE_URL"> = env,
+): string {
+  const databaseUrl =
+    environment.NEW_PG_DATABASE_URL?.trim() || environment.DATABASE_URL?.trim();
+
+  if (!databaseUrl) {
+    throw new Error(
+      "Database URL is required. Set NEW_PG_DATABASE_URL or DATABASE_URL.",
+    );
+  }
+
+  return databaseUrl;
+}
