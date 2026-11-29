@@ -91,29 +91,6 @@ export default function HomePage() {
       {/* Product Catalog */}
       <section id="products" className="py-12 bg-[#F5F5DC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Quality Filter Buttons */}
-          <div className="flex flex-wrap justify-center gap-3 mb-8">
-            <Button
-              variant={selectedQuality === 'all' ? 'default' : 'outline'}
-              size="sm"
-              className={`px-4 py-2 text-sm font-medium ${language === 'my' ? 'font-myanmar' : ''}`}
-              onClick={() => handleCategoryChange('all')}
-            >
-              {language === 'my' ? 'ကုန်ပစ္စည်းအားလုံး' : 'All Products'}
-            </Button>
-            {categories.map((cat) => (
-              <Button
-                key={cat.slug}
-                variant={selectedQuality === cat.slug ? 'default' : 'outline'}
-                size="sm"
-                className={`px-4 py-2 text-sm font-medium ${language === 'my' ? 'font-myanmar' : ''}`}
-                onClick={() => handleCategoryChange(cat.slug)}
-              >
-                {(cat.name as any)[language]}
-              </Button>
-            ))}
-          </div>
-
           {/* Product Grid */}
           {isLoading ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
