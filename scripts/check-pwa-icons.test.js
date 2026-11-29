@@ -72,6 +72,61 @@ test("accepts a valid isolated PWA icon fixture", async () => {
   assert.match(result.stdout, /PWA manifest.*are valid/);
 });
 
+test("rejects a missing Apple touch icon link", async () => {
+  const { root } = await createFixture();
+  await writeFile(path.join(root, "client", "index.html"), "<html><head></head></html>");
+
+  const result = runChecker(root);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /must declare exactly one apple-touch-icon link; found 0/);
+});
+
+test("rejects duplicate Apple touch icon links", async () => {
+  const { root } = await createFixture();
+  await writeFile(
+    path.join(root, "client", "index.html"),
+    [
+      '<link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">',
+      '<link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">',
+    ].join("\n"),
+  );
+
+  const result = runChecker(root);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /must declare exactly one apple-touch-icon link; found 2/);
+});
+
+test("rejects incorrect Apple touch icon size metadata", async () => {
+  const { root } = await createFixture();
+  await writeFile(
+    path.join(root, "client", "index.html"),
+    '<link rel="apple-touch-icon" sizes="167x167" href="/icons/icon-180.png">',
+  );
+
+  const result = runChecker(root);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Apple touch icon link 1 must declare sizes "180x180"; found 167x167/);
+});
+
+test("rejects an incorrect Apple touch icon target", async () => {
+  const { root } = await createFixture();
+  await writeFile(
+    path.join(root, "client", "index.html"),
+    '<link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-192.png">',
+  );
+
+  const result = runChecker(root);
+
+  assert.equal(result.status, 1);
+  assert.match(
+    result.stderr,
+    /Apple touch icon link 1 must reference \/icons\/icon-180\.png; found \/icons\/icon-192\.png/,
+  );
+});
+
 test("rejects invalid manifest JSON", async () => {
   const { root, publicDir } = await createFixture();
   await writeFile(path.join(publicDir, "site.webmanifest"), "{ not valid JSON");
