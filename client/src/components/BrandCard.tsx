@@ -75,7 +75,7 @@ export function BrandCard({
                 </h1>
                 <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.13em] text-[#1F2937]/65 sm:text-[11px]">
                   {currentLanguage === "my"
-                    ? "ပရီမီယံ ဆေးခြောက်ထုတ်ကုန်များ"
+                    ? "ပရီမီယံ Cannabis ထုတ်ကုန်များ"
                     : "Premium Cannabis Products"}
                 </p>
                 <p className="mt-1 text-[11px] leading-snug text-[#1F2937]/55 sm:text-xs">
