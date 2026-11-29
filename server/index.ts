@@ -2,7 +2,7 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { seedDatabase } from "./seed";
-import { db } from "./database";
+import { checkDatabaseReady, db } from "./database";
 import { sql } from "drizzle-orm";
 
 const app = express();
@@ -41,6 +41,15 @@ app.use((req, res, next) => {
 
 (async () => {
   console.log('Starting YeYint Cannabis E-commerce Application...');
+
+  try {
+    await checkDatabaseReady();
+  } catch {
+    console.error(
+      "Database connection failed during startup. Confirm the configured database is reachable.",
+    );
+    process.exit(1);
+  }
 
   try {
     await db.execute(sql`CREATE TABLE IF NOT EXISTS categories (
