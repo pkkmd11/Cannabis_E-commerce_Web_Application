@@ -89,7 +89,7 @@ export default function HomePage() {
         onCategorySelect={handleCategoryChange}
       />
       {/* Product Catalog */}
-      <section id="products" className="py-12 bg-[#F5F5DC]">
+      <section id="products" className="pt-4 pb-12 bg-[#F5F5DC] sm:pt-6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Product Grid */}
           {isLoading ? (
