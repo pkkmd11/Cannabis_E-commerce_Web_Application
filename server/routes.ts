@@ -8,6 +8,8 @@ import { registerContentRoutes } from "./routes/content.routes";
 import { registerSettingsRoutes } from "./routes/settings.routes";
 import { registerUploadRoutes } from "./routes/upload.routes";
 import { registerCategoryRoutes } from "./routes/category.routes";
+import { checkDatabaseReady } from "./database";
+import { registerReadinessRoute } from "./routes/readiness.routes";
 
 /**
  * Main Route Registration
@@ -23,6 +25,8 @@ import { registerCategoryRoutes } from "./routes/category.routes";
  * - /api/upload       - File upload to R2 storage
  */
 export async function registerRoutes(app: Express): Promise<Server> {
+  registerReadinessRoute(app, checkDatabaseReady);
+
   // Register all route modules
   registerProductRoutes(app);
   registerAuthRoutes(app);
