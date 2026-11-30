@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, timestamp, json, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, timestamp, json, boolean, index, check } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -9,6 +9,24 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+// Retain the separately managed session table during future Drizzle schema pushes.
+// No credential material is stored here; express-session owns these records.
+export const userSessions = pgTable("user_sessions", {
+  sid: varchar("sid").primaryKey(),
+  sess: json("sess").notNull(),
+  expire: timestamp("expire", { precision: 6 }).notNull(),
+}, table => [index("user_sessions_expire_idx").on(table.expire)]);
+
+// Startup-managed shared login counters; retain during future schema pushes.
+export const loginAttempts = pgTable("login_attempts", {
+  key: text("key").primaryKey(),
+  hits: integer("hits").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true, precision: 3 }).notNull(),
+}, table => [
+  index("login_attempts_expiry_idx").on(table.expiresAt),
+  check("login_attempts_hits_check", sql`${table.hits} >= 0`),
+]);
 
 export const products = pgTable("products", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

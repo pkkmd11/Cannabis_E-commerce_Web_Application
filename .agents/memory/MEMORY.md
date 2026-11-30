@@ -1,2 +1,7 @@
 - [PWA updates](pwa-updates.md) — use update-aware registration so installed tabs reload when a new service worker activates.
 - [PWA image precaching](pwa-image-precaching.md) — optimize imported images below Workbox’s default 2 MiB precache limit.
+- [Admin credential compatibility](admin-credential-compatibility.md) — preserve existing account credentials; apply new password policy only on explicit password changes.
+- [Database cancellation safety](database-cancellation-safety.md) — query cancellation can discard auxiliary errors; verify active-query outages in a strict child process.
+- [Responsive media verification](responsive-media-verification.md) — verify rendered media dimensions; utility names alone do not guarantee their expected ratio.
+- [Product video upload policy](product-video-policy.md) — accept MOV/MP4/WebM but store new videos as MP4; keep upload limits and never delete stored objects on link removal.
+- [Playwright suite concurrency](playwright-suite-concurrency.md) — run full E2E sequentially; a desktop anchor-scroll assertion can be order-sensitive and should be checked in isolation.

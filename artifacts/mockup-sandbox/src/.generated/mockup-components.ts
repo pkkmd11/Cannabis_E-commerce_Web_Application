@@ -2,5 +2,11 @@
 type ModuleMap = Record<string, () => Promise<Record<string, unknown>>>;
 export const modules: ModuleMap = {
   "./components/mockups/logo-header/Current.tsx": () => import("../components/mockups/logo-header/Current.tsx"),
-  "./components/mockups/logo-header/ResponsiveLogo.tsx": () => import("../components/mockups/logo-header/ResponsiveLogo.tsx")
+  "./components/mockups/logo-header/ResponsiveLogo.tsx": () => import("../components/mockups/logo-header/ResponsiveLogo.tsx"),
+  "./components/mockups/admin-shell/Current.tsx": () => import("../components/mockups/admin-shell/Current.tsx"),
+  "./components/mockups/admin-shell/Phase1.tsx": () => import("../components/mockups/admin-shell/Phase1.tsx"),
+  "./components/mockups/product-management/Current.tsx": () => import("../components/mockups/product-management/Current.tsx"),
+  "./components/mockups/product-management/Phase2.tsx": () => import("../components/mockups/product-management/Phase2.tsx"),
+  "./components/mockups/product-management/ProductFormCurrent.tsx": () => import("../components/mockups/product-management/ProductFormCurrent.tsx"),
+  "./components/mockups/product-management/ProductFormResponsive.tsx": () => import("../components/mockups/product-management/ProductFormResponsive.tsx")
 };

@@ -74,7 +74,7 @@ export function FaqForm({ initialData, onSubmit, onCancel, isSubmitting, isEditi
   };
 
   return (
-    <Card>
+    <Card className="min-w-0 max-w-full overflow-hidden">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           {isEditing ? (
@@ -92,8 +92,8 @@ export function FaqForm({ initialData, onSubmit, onCancel, isSubmitting, isEditi
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="min-w-0 space-y-5 sm:space-y-6">
+            <div className="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2">
               {/* English Question */}
               <FormField
                 control={form.control}
@@ -104,7 +104,7 @@ export function FaqForm({ initialData, onSubmit, onCancel, isSubmitting, isEditi
                     <FormControl>
                       <Textarea
                         placeholder="Enter question in English..."
-                        className="min-h-[80px]"
+                        className="min-h-24 w-full min-w-0 max-w-full resize-y"
                         data-testid="input-question-en"
                         {...field}
                       />
@@ -124,7 +124,7 @@ export function FaqForm({ initialData, onSubmit, onCancel, isSubmitting, isEditi
                     <FormControl>
                       <Textarea
                         placeholder="မြန်မာလို မေးခွန်းရိုက်ထည့်ပါ..."
-                        className="min-h-[80px] font-myanmar"
+                        className="font-myanmar min-h-24 w-full min-w-0 max-w-full resize-y leading-[1.72]"
                         data-testid="input-question-my"
                         {...field}
                       />
@@ -135,7 +135,7 @@ export function FaqForm({ initialData, onSubmit, onCancel, isSubmitting, isEditi
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2">
               {/* English Answer */}
               <FormField
                 control={form.control}
@@ -146,7 +146,7 @@ export function FaqForm({ initialData, onSubmit, onCancel, isSubmitting, isEditi
                     <FormControl>
                       <Textarea
                         placeholder="Enter detailed answer in English..."
-                        className="min-h-[120px]"
+                        className="min-h-32 w-full min-w-0 max-w-full resize-y"
                         data-testid="input-answer-en"
                         {...field}
                       />
@@ -166,7 +166,7 @@ export function FaqForm({ initialData, onSubmit, onCancel, isSubmitting, isEditi
                     <FormControl>
                       <Textarea
                         placeholder="မြန်မာလို အပြည့်အစုံ ဖြေကြားချက်ရိုက်ထည့်ပါ..."
-                        className="min-h-[120px] font-myanmar"
+                        className="font-myanmar min-h-32 w-full min-w-0 max-w-full resize-y leading-[1.72]"
                         data-testid="input-answer-my"
                         {...field}
                       />
@@ -177,7 +177,7 @@ export function FaqForm({ initialData, onSubmit, onCancel, isSubmitting, isEditi
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2">
               {/* Order */}
               <FormField
                 control={form.control}
@@ -190,6 +190,7 @@ export function FaqForm({ initialData, onSubmit, onCancel, isSubmitting, isEditi
                         type="number"
                         min={0}
                         placeholder="0"
+                        className="h-11 w-full min-w-0 max-w-full"
                         data-testid="input-order"
                         {...field}
                         value={field.value || ''}
@@ -206,8 +207,8 @@ export function FaqForm({ initialData, onSubmit, onCancel, isSubmitting, isEditi
                 control={form.control}
                 name="isActive"
                 render={({ field }) => (
-                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                    <div className="space-y-0.5">
+                  <FormItem className="flex min-w-0 flex-row items-center justify-between gap-4 rounded-xl border p-4">
+                    <div className="min-w-0 space-y-0.5">
                       <FormLabel className="text-base">
                         Active Status
                       </FormLabel>
@@ -228,10 +229,11 @@ export function FaqForm({ initialData, onSubmit, onCancel, isSubmitting, isEditi
             </div>
 
             {/* Form Actions */}
-            <div className="flex gap-3 justify-end">
+            <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end sm:gap-3">
               <Button
                 type="button"
                 variant="outline"
+                className="min-h-11 w-full sm:w-auto"
                 onClick={onCancel}
                 data-testid="button-cancel"
               >
@@ -241,6 +243,7 @@ export function FaqForm({ initialData, onSubmit, onCancel, isSubmitting, isEditi
               <Button
                 type="submit"
                 disabled={isSubmitting}
+                className="min-h-11 w-full sm:w-auto"
                 data-testid="button-submit"
               >
                 <Save className="w-4 h-4 mr-2" />

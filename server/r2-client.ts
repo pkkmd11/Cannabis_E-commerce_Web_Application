@@ -1,4 +1,5 @@
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import type { Readable } from 'node:stream';
 import { env } from './config';
 
 let r2Client: S3Client | null = null;
@@ -29,14 +30,15 @@ function getR2Client(): S3Client {
 }
 
 export interface UploadFileToR2Options {
-  file: Buffer;
+  file: Buffer | Readable;
   fileName: string;
   contentType: string;
   folder: 'products-images' | 'products-video';
+  contentLength?: number;
 }
 
 export async function uploadFileToR2(options: UploadFileToR2Options): Promise<string> {
-  const { file, fileName, contentType, folder } = options;
+  const { file, fileName, contentType, folder, contentLength } = options;
 
   const client = getR2Client();
   
@@ -54,6 +56,7 @@ export async function uploadFileToR2(options: UploadFileToR2Options): Promise<st
     Key: key,
     Body: file,
     ContentType: contentType,
+    ...(contentLength !== undefined ? { ContentLength: contentLength } : {}),
   });
 
   await client.send(command);

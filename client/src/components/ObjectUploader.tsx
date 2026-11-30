@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Upload } from "lucide-react";
 import { fitDimensionsWithinLimit } from "@/lib/shareImage";
+import { throwIfResNotOk } from "@/lib/queryClient";
 
 // Image optimization utilities
 const MAX_DIMENSION = 2048; // 2048x2048 for optimal e-commerce display
@@ -19,6 +20,7 @@ function isRetryableError(error: any): boolean {
   const errorMessage = error?.message?.toLowerCase() || '';
   const errorStatus = error?.status || error?.statusCode;
   
+  if ([400, 408, 413, 415, 422].includes(errorStatus)) return false;
   // Retry on timeout, network, and connection errors
   return (
     errorMessage.includes('timeout') ||
@@ -27,7 +29,9 @@ function isRetryableError(error: any): boolean {
     errorMessage.includes('connection') ||
     errorStatus === 544 || // Supabase timeout status
     errorStatus === 503 || // Service unavailable
-    errorStatus === 504    // Gateway timeout
+    errorStatus === 504 || // Gateway timeout
+    errorStatus === 429 || // Upload capacity is temporarily busy
+    errorStatus === 500    // Storage failure may be temporary
   );
 }
 
@@ -42,6 +46,23 @@ function formatFileSize(bytes: number): string {
   const sizes = ['Bytes', 'KB', 'MB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+}
+
+function getSafeUploadError(error: unknown, mediaType: "image" | "video"): string {
+  const status = typeof error === "object" && error !== null && "status" in error
+    ? (error as { status?: number }).status
+    : undefined;
+  if (status === 401) return "Your admin session expired. Sign in and try again.";
+  if (status === 415) {
+    return mediaType === "video"
+      ? "Unsupported video format. Select a MOV, MP4 or WebM file."
+      : "Unsupported image format. Select a JPEG, PNG, GIF or WebP file.";
+  }
+  if (status === 408) return "Video conversion took too long. Try a shorter video.";
+  if (status === 422) return "The video could not be converted. Check the file and try again.";
+  if (status === 413 || status === 400) return "The file was rejected. Check its format and size.";
+  if (status === 429) return "Uploads are busy. Wait a moment and try again.";
+  return "Upload failed. Check your connection and try again.";
 }
 
 function compressImage(
@@ -171,80 +192,88 @@ function compressImage(
 }
 
 interface ObjectUploaderProps {
+  mediaType?: "image" | "video";
   maxNumberOfFiles?: number;
   maxFileSize?: number;
   onComplete?: (uploadedUrls: string[]) => void;
+  onUploadStateChange?: (state: "idle" | "uploading" | "failed") => void;
   onImageDimensions?: (dimensions: { width: number; height: number }) => void;
   preserveAspectRatio?: boolean;
   buttonClassName?: string;
   children: ReactNode;
 }
 
-/**
- * A file upload component that renders as a button and provides a modal interface for
- * file management.
- * 
- * Features:
- * - Renders as a customizable button that opens a file upload modal
- * - Provides a modal interface for:
- *   - File selection
- *   - File preview
- *   - Upload progress tracking
- *   - Upload status display
- * 
- * The component uses Uppy under the hood to handle all file upload functionality.
- * All file management features are automatically handled by the Uppy dashboard modal.
- * 
- * @param props - Component props
- * @param props.maxNumberOfFiles - Maximum number of files allowed to be uploaded
- *   (default: 1)
- * @param props.maxFileSize - Maximum file size in bytes (default: 10MB)
- * @param props.onGetUploadParameters - Function to get upload parameters (method and URL).
- *   Typically used to fetch a presigned URL from the backend server for direct-to-S3
- *   uploads.
- * @param props.onComplete - Callback function called when upload is complete. Typically
- *   used to make post-upload API calls to update server state and set object ACL
- *   policies.
- * @param props.buttonClassName - Optional CSS class name for the button
- * @param props.children - Content to be rendered inside the button
- */
+/** Uploads selected images or videos through the authenticated application upload route. */
 export function ObjectUploader({
+  mediaType = "image",
   maxNumberOfFiles = 1,
-  maxFileSize = 20971520, // 20MB default for cannabis e-commerce images
+  maxFileSize = 8 * 1024 * 1024,
   onComplete,
+  onUploadStateChange,
   onImageDimensions,
   preserveAspectRatio = false,
   buttonClassName,
   children,
 }: ObjectUploaderProps) {
   const [isUploading, setIsUploading] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const inputId = `upload-${mediaType}-${useId().replace(/:/g, "")}`;
   const { toast } = useToast();
 
   const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files;
-    if (!files || files.length === 0) return;
+    const files = Array.from(event.target.files ?? []);
+    if (files.length === 0) return;
+
+    if (files.length > maxNumberOfFiles) {
+      onUploadStateChange?.("failed");
+      toast({
+        title: "Too many files",
+        description: `Select no more than ${maxNumberOfFiles} ${mediaType === "video" ? "video" : "image"} file(s) at a time.`,
+        variant: "destructive",
+      });
+      event.target.value = "";
+      return;
+    }
 
     setIsUploading(true);
+    onUploadStateChange?.("uploading");
 
     try {
       const uploadedUrls: string[] = [];
-      
-      for (const file of Array.from(files)) {
+      let hadFailures = false;
+
+      for (const file of files) {
         // Check file size
         if (file.size > maxFileSize) {
+          hadFailures = true;
           toast({
             title: "File too large",
-            description: `${file.name} exceeds the 20MB limit`,
+            description: `${file.name} exceeds the ${Math.round(maxFileSize / (1024 * 1024))} MiB ${mediaType} limit`,
             variant: "destructive",
           });
           continue;
         }
 
-        // Check file type (allow images and videos)
-        if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+        const extensionMimeTypes: Record<string, string> = {
+          mov: "video/quicktime",
+          mp4: "video/mp4",
+          webm: "video/webm",
+        };
+        const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+        const acceptedVideoTypes = ["video/mp4", "video/webm", "video/quicktime", "video/x-quicktime"];
+        const inferredVideoType = acceptedVideoTypes.includes(file.type)
+          ? file.type
+          : (!file.type || file.type === "application/octet-stream")
+            ? extensionMimeTypes[extension]
+            : undefined;
+        const acceptedImageTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+        if (mediaType === "video" ? !inferredVideoType : !acceptedImageTypes.includes(file.type)) {
+          hadFailures = true;
           toast({
             title: "Invalid file type",
-            description: `${file.name} must be an image or video file`,
+            description: mediaType === "video"
+              ? `${file.name} must be a MOV, MP4 or WebM video`
+              : `${file.name} must be a JPEG, PNG, GIF or WebP image`,
             variant: "destructive",
           });
           continue;
@@ -254,8 +283,14 @@ export function ObjectUploader({
         let uploadFileName = file.name;
         let optimizationMessage = '';
 
+        // Some mobile browsers leave the MIME type blank for MOV files. Infer from
+        // the extension; the server still validates the actual container signature.
+        if (mediaType === "video" && inferredVideoType && file.type !== inferredVideoType) {
+          fileToUpload = new File([file], file.name, { type: inferredVideoType });
+        }
+
         // Optimize images automatically
-        if (file.type.startsWith('image/')) {
+        if (mediaType === "image") {
           try {
             toast({
               title: "Optimizing image...",
@@ -301,12 +336,12 @@ export function ObjectUploader({
 
             const response = await fetch('/api/upload', {
               method: 'POST',
+              headers: mediaType === "video" ? { "X-Upload-Kind": "video" } : undefined,
+              credentials: 'include',
               body: formData,
             });
 
-            if (!response.ok) {
-              throw new Error(`Upload failed with status ${response.status}`);
-            }
+            await throwIfResNotOk(response);
 
             const result = await response.json();
             
@@ -317,34 +352,40 @@ export function ObjectUploader({
               throw new Error('No URLs returned from upload');
             }
           } catch (error: any) {
-            if (attemptCount < MAX_RETRY_ATTEMPTS) {
+            const shouldRetry = mediaType === "video" ? isRetryableError(error) : true;
+            if (attemptCount < MAX_RETRY_ATTEMPTS && shouldRetry) {
               toast({
                 title: "Upload retry",
                 description: `Connection issue detected. Retrying ${file.name} (attempt ${attemptCount + 1}/${MAX_RETRY_ATTEMPTS})...`,
               });
               await delay(RETRY_DELAY_MS * attemptCount);
             } else {
+              hadFailures = true;
               toast({
                 title: "Upload failed",
-                description: `${file.name}: ${error.message || 'Failed to upload file'}`,
+                description: getSafeUploadError(error, mediaType),
                 variant: "destructive",
               });
             }
           }
         }
+
+        if (!uploadSuccess) hadFailures = true;
       }
 
       if (uploadedUrls.length > 0) {
         toast({
           title: "Upload successful!",
-          description: `Uploaded ${uploadedUrls.length} optimized image(s) to storage`,
+          description: `Uploaded ${uploadedUrls.length} ${mediaType} ${uploadedUrls.length === 1 ? "file" : "files"} to storage`,
         });
         onComplete?.(uploadedUrls);
       }
+      onUploadStateChange?.(hadFailures || uploadedUrls.length === 0 ? "failed" : "idle");
     } catch (error) {
+      onUploadStateChange?.("failed");
       toast({
         title: "Upload error",
-        description: error instanceof Error ? error.message : "An unexpected error occurred during upload",
+        description: getSafeUploadError(error, mediaType),
         variant: "destructive",
       });
     } finally {
@@ -357,21 +398,22 @@ export function ObjectUploader({
   return (
     <div>
       <input
+        ref={inputRef}
+        id={inputId}
         type="file"
-        multiple
-        accept="image/*,video/*"
+        multiple={mediaType === "image"}
+        accept={mediaType === "video" ? "video/quicktime,.mov,video/mp4,video/webm" : "image/jpeg,image/png,image/gif,image/webp"}
         onChange={handleFileSelect}
-        style={{ display: 'none' }}
-        id="supabase-file-upload"
-        max={maxNumberOfFiles}
+        aria-label={`Select product ${mediaType} files`}
+        data-testid={`input-upload-${mediaType}`}
+        className="sr-only"
+        tabIndex={-1}
       />
       <Button 
         type="button" 
-        onClick={() => {
-          document.getElementById('supabase-file-upload')?.click();
-        }}
+        onClick={() => inputRef.current?.click()}
         className={buttonClassName}
-        data-testid="button-upload-files"
+        data-testid={mediaType === "video" ? "button-upload-video" : "button-upload-files"}
         disabled={isUploading}
       >
         {isUploading ? (

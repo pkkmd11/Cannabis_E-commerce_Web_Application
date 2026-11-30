@@ -1,18 +1,18 @@
 import type { Express } from "express";
-import { storage } from "../storage";
+import type { IStorage } from "../storage";
 
 /**
  * Content Routes
  * Handles site content API endpoints (About Us, How to Order, etc.)
  */
-export function registerContentRoutes(app: Express) {
+export function registerContentRoutes(app: Express, storage: IStorage) {
   // Get all site content
   app.get("/api/content", async (req, res) => {
     try {
       const content = await storage.getSiteContent();
       res.json(content);
     } catch (error) {
-      console.error('Error fetching content:', error);
+      console.error('Error fetching content');
       res.status(500).json({ error: "Failed to fetch content" });
     }
   });
@@ -27,7 +27,7 @@ export function registerContentRoutes(app: Express) {
       }
       res.json(content);
     } catch (error) {
-      console.error('Error fetching content:', error);
+      console.error('Error fetching content');
       res.status(500).json({ error: "Failed to fetch content" });
     }
   });

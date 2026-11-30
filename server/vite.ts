@@ -19,7 +19,7 @@ async function renderIndexWithCurrentBranding(html: string): Promise<string> {
   try {
     return renderSiteMetadata(html, await storage.getSiteSettings());
   } catch (error) {
-    console.error("Unable to load site branding for page metadata:", error);
+    console.error("Unable to load site branding for page metadata");
     return renderSiteMetadata(html);
   }
 }

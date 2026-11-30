@@ -18,12 +18,15 @@ import { Language } from '@/types';
 import { useCategories } from '@/hooks/useCategories';
 import { trackEvent } from '@/lib/analytics';
 import { BrandCard } from '@/components/BrandCard';
+import { queryClient, ADMIN_SESSION_KEY } from '@/lib/queryClient';
 
 export default function HomePage() {
   const [language, setLanguage] = useState<Language>('en');
   const [selectedQuality, setSelectedQuality] = useState<string>('all');
   const [showAdminLogin, setShowAdminLogin] = useState(false);
   const [adminCredentials, setAdminCredentials] = useState({ username: '', password: '' });
+  const [adminLoginError, setAdminLoginError] = useState('');
+  const [adminLoginPending, setAdminLoginPending] = useState(false);
   const [, setLocation] = useLocation();
   const [isProductRoute, productRouteParams] = useRoute<{ productId: string }>('/products/:productId');
   const selectedProductId = isProductRoute ? productRouteParams.productId : null;
@@ -46,10 +49,12 @@ export default function HomePage() {
 
   const handleAdminSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+    setAdminLoginPending(true);
+    setAdminLoginError('');
     try {
       const response = await fetch('/api/admin/login', {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -58,16 +63,20 @@ export default function HomePage() {
 
       const data = await response.json();
 
-      if (response.ok && data.success) {
+      if (response.ok && data.authenticated) {
         setShowAdminLogin(false);
-        sessionStorage.setItem('adminAuth', 'true');
-        sessionStorage.setItem('adminUsername', data.username);
+        setAdminCredentials({ username: '', password: '' });
+        queryClient.setQueryData(ADMIN_SESSION_KEY, data);
         setLocation('/admin');
       } else {
         setAdminCredentials({ username: '', password: '' });
+        setAdminLoginError(data.message || 'Unable to sign in. Please try again.');
       }
     } catch (error) {
       setAdminCredentials({ username: '', password: '' });
+      setAdminLoginError('Unable to reach the server. Please try again.');
+    } finally {
+      setAdminLoginPending(false);
     }
   };
 
@@ -255,7 +264,10 @@ export default function HomePage() {
         onClose={() => setLocation('/', { replace: true })}
       />
       {/* Admin Login Modal */}
-      <Dialog open={showAdminLogin} onOpenChange={setShowAdminLogin}>
+      <Dialog open={showAdminLogin} onOpenChange={open => {
+        setShowAdminLogin(open);
+        if (!open) { setAdminCredentials({ username: '', password: '' }); setAdminLoginError(''); }
+      }}>
         <DialogContent className="max-w-md">
           <DialogTitle className="text-2xl font-bold text-primary text-center">Admin Login</DialogTitle>
           <DialogDescription className="text-muted-foreground text-center">
@@ -263,6 +275,7 @@ export default function HomePage() {
           </DialogDescription>
           
           <form onSubmit={handleAdminSubmit} className="space-y-4 mt-6">
+            {adminLoginError && <p role="alert" className="text-sm text-red-700">{adminLoginError}</p>}
             <div>
               <label className="block text-sm font-medium mb-1">Username</label>
               <input 
@@ -295,7 +308,7 @@ export default function HomePage() {
               >
                 Cancel
               </Button>
-              <Button type="submit" className="flex-1">
+              <Button type="submit" disabled={adminLoginPending} className="flex-1">
                 Login
               </Button>
             </div>

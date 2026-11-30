@@ -1,9 +1,22 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
 
-async function throwIfResNotOk(res: Response) {
+export const ADMIN_SESSION_KEY = ["/api/admin/session"] as const;
+export const AUTH_EXPIRED_EVENT = "admin-session-expired";
+
+export async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
     const text = (await res.text()) || res.statusText;
-    throw new Error(`${res.status}: ${text}`);
+    let message = text;
+    let code: string | undefined;
+    try {
+      const error = JSON.parse(text);
+      message = error.message || error.error || "Request failed";
+      code = error.code;
+    } catch { /* Handle non-JSON network/proxy errors too. */ }
+    if (res.status === 401 && code === "AUTH_REQUIRED") {
+      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+    }
+    throw Object.assign(new Error(message), { status: res.status, code });
   }
 }
 

@@ -582,7 +582,7 @@ export class DbStorage implements IStorage {
       await db.delete(products).where(eq(products.id, id));
       return true;
     } catch (error) {
-      console.error('Error deleting product:', error);
+      console.error('Error deleting product');
       return false;
     }
   }
@@ -676,7 +676,7 @@ export class DbStorage implements IStorage {
       await db.delete(faqItems).where(eq(faqItems.id, id));
       return true;
     } catch (error) {
-      console.error('Error deleting FAQ item:', error);
+      console.error('Error deleting FAQ item');
       return false;
     }
   }
@@ -688,15 +688,9 @@ export class DbStorage implements IStorage {
       return result[0];
     }
     
-    // Initialize with defaults if not exists
-    const defaultSettings = await db.insert(siteSettings)
-      .values({
-        siteName: "Nyo",
-        tagline: "Premium Cannabis",
-        logoUrl: null,
-      })
-      .returning();
-    return defaultSettings[0];
+    // Public reads must not provision records. The authenticated update path
+    // below inserts a row explicitly if one does not yet exist.
+    return undefined;
   }
 
   async updateSiteSettings(settings: Partial<InsertSiteSettings>): Promise<SiteSettings> {
@@ -755,7 +749,7 @@ export class DbStorage implements IStorage {
       await db.delete(categories).where(eq(categories.id, id));
       return true;
     } catch (error) {
-      console.error('Error deleting category:', error);
+      console.error('Error deleting category');
       return false;
     }
   }

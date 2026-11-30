@@ -1,46 +1,19 @@
-import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
-import { seedDatabase } from "./seed";
 import { checkDatabaseReady, db } from "./database";
 import { sql } from "drizzle-orm";
-
-const app = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
-
-app.use((req, res, next) => {
-  const start = Date.now();
-  const path = req.path;
-  let capturedJsonResponse: Record<string, any> | undefined = undefined;
-
-  const originalResJson = res.json;
-  res.json = function (bodyJson, ...args) {
-    capturedJsonResponse = bodyJson;
-    return originalResJson.apply(res, [bodyJson, ...args]);
-  };
-
-  res.on("finish", () => {
-    const duration = Date.now() - start;
-    if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
-      }
-
-      if (logLine.length > 80) {
-        logLine = logLine.slice(0, 79) + "…";
-      }
-
-      log(logLine);
-    }
-  });
-
-  next();
-});
+import { createApp } from "./app";
+import { readSecurityConfig } from "./security/config";
+import { createPostgresSessionStore } from "./security/sessionStore";
+import { errorHandler } from "./security/http";
+import { storage } from "./storage";
+import { uploadFileToR2 } from "./r2-client";
+import { provisionSessionSchema } from "./security/sessionSchema";
+import { createPostgresLoginCounter } from "./security/loginCounterDatabase";
 
 (async () => {
-  console.log('Starting YeYint Cannabis E-commerce Application...');
+  const security = readSecurityConfig();
+  console.log('Starting DeeDo ZeeYo application');
 
   try {
     await checkDatabaseReady();
@@ -69,17 +42,15 @@ app.use((req, res, next) => {
     ON CONFLICT (slug) DO NOTHING`);
     console.log('✓ Categories table ready');
   } catch (error) {
-    console.error('Categories table migration error:', error);
+    console.error('Categories table setup failed');
   }
 
-  const server = await registerRoutes(app);
-
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
-
-    res.status(status).json({ message });
-    throw err;
+  await provisionSessionSchema(async statement => { await db.execute(sql.raw(statement)); });
+  const sessionStore = await createPostgresSessionStore();
+  const loginAttemptStore = await createPostgresLoginCounter();
+  const app = createApp(security, sessionStore);
+  const server = await registerRoutes(app, {
+    storage, checkDatabaseReady, uploadFile: uploadFileToR2, security, loginAttemptStore,
   });
 
   // importantly only setup vite in development and after
@@ -90,6 +61,7 @@ app.use((req, res, next) => {
   } else {
     serveStatic(app);
   }
+  app.use(errorHandler);
 
   // ALWAYS serve the app on the port specified in the environment variable PORT
   // Other ports are firewalled. Default to 5000 if not specified.
@@ -103,4 +75,7 @@ app.use((req, res, next) => {
   }, () => {
     log(`serving on port ${port}`);
   });
-})();
+})().catch(() => {
+  console.error("Startup failed. Check database, security-table permissions and SESSION_SECRET configuration.");
+  process.exit(1);
+});

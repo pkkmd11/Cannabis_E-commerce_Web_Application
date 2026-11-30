@@ -1,0 +1,61 @@
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap");
+
+:root {
+  --background: hsl(249, 10%, 98%);
+  --foreground: hsl(0, 0%, 10.98%);
+  --card: hsl(249, 10%, 98%);
+  --card-foreground: hsl(0, 0%, 10.98%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(0, 0%, 10.98%);
+  --primary: hsl(91, 49%, 20%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(87, 47%, 54%);
+  --secondary-foreground: hsl(0, 0%, 100%);
+  --muted: hsl(240, 5%, 96%);
+  --muted-foreground: hsl(0, 0%, 45%);
+  --accent: hsl(15, 100%, 61%);
+  --accent-foreground: hsl(0, 0%, 100%);
+  --destructive: hsl(0, 84%, 60%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+  --border: hsl(240, 6%, 90%);
+  --input: hsl(240, 6%, 90%);
+  --ring: hsl(91, 49%, 20%);
+  --success: hsl(122, 39%, 49%);
+  --success-foreground: hsl(0, 0%, 100%);
+  --cannabis-bg: hsl(220, 14%, 98%);
+  --cannabis-text: hsl(0, 0%, 11%);
+  --font-sans: "Inter", "Noto Sans Myanmar", sans-serif;
+  --font-myanmar: "Noto Sans Myanmar", sans-serif;
+  --radius: 0.75rem;
+}
+
+.dark {
+  --background: hsl(0, 0%, 3.9%);
+  --foreground: hsl(0, 0%, 98%);
+  --card: hsl(0, 0%, 3.9%);
+  --card-foreground: hsl(0, 0%, 98%);
+  --popover: hsl(0, 0%, 3.9%);
+  --popover-foreground: hsl(0, 0%, 98%);
+  --primary: hsl(91, 49%, 20%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(87, 47%, 54%);
+  --secondary-foreground: hsl(0, 0%, 100%);
+  --muted: hsl(0, 0%, 14.9%);
+  --muted-foreground: hsl(0, 0%, 63.9%);
+  --accent: hsl(15, 100%, 61%);
+  --accent-foreground: hsl(0, 0%, 100%);
+  --destructive: hsl(0, 62.8%, 30.6%);
+  --destructive-foreground: hsl(0, 0%, 98%);
+  --border: hsl(0, 0%, 14.9%);
+  --input: hsl(0, 0%, 14.9%);
+  --ring: hsl(91, 49%, 20%);
+  --success: hsl(122, 39%, 49%);
+  --success-foreground: hsl(0, 0%, 100%);
+}
+
+body {
+  background: var(--cannabis-bg);
+  color: var(--cannabis-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}

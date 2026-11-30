@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiRequest } from '@/lib/queryClient';
+import { apiRequest, throwIfResNotOk } from '@/lib/queryClient';
 import { Category, InsertCategory } from '@shared/schema';
 
 export function useCategories() {
@@ -17,8 +17,8 @@ export function useAllCategories() {
   return useQuery({
     queryKey: ['/api/categories', 'all'],
     queryFn: async () => {
-      const response = await fetch('/api/categories/all');
-      if (!response.ok) throw new Error('Failed to fetch all categories');
+      const response = await fetch('/api/categories/all', { credentials: 'include' });
+      await throwIfResNotOk(response);
       return response.json() as Promise<Category[]>;
     }
   });

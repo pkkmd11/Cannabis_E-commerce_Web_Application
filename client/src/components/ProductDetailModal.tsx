@@ -10,6 +10,7 @@ import { useContactInfo } from '@/hooks/useContacts';
 import { useCategories } from '@/hooks/useCategories';
 import { trackEvent } from '@/lib/analytics';
 import { useToast } from '@/hooks/use-toast';
+import { getVideoPlaybackErrorMessage } from '@/lib/videoPlaybackError';
 
 const BADGE_COLORS = [
   'bg-emerald-600 text-white',
@@ -40,6 +41,7 @@ interface ProductDetailModalProps {
 
 export function ProductDetailModal({ product, language, isOpen, onClose }: ProductDetailModalProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [videoPlaybackError, setVideoPlaybackError] = useState<{ index: number; message: string } | null>(null);
   const { data: contactInfo = [] } = useContactInfo();
   const { data: categories = [] } = useCategories();
   const { toast } = useToast();
@@ -77,10 +79,12 @@ export function ProductDetailModal({ product, language, isOpen, onClose }: Produ
   const mediaItems = [...images, ...videos].filter(Boolean);
   
   const nextImage = () => {
+    setVideoPlaybackError(null);
     setCurrentImageIndex((prev) => (prev + 1) % mediaItems.length);
   };
   
   const prevImage = () => {
+    setVideoPlaybackError(null);
     setCurrentImageIndex((prev) => (prev - 1 + mediaItems.length) % mediaItems.length);
   };
   
@@ -161,16 +165,32 @@ export function ProductDetailModal({ product, language, isOpen, onClose }: Produ
               {mediaItems.length > 0 && (
                 <>
                   {isVideoUrl(mediaItems[currentImageIndex]) ? (
-                    <video
-                      src={mediaItems[currentImageIndex]}
-                      className="max-w-full max-h-full object-contain md:w-full md:h-full md:object-cover"
-                      controls
-                      controlsList="nodownload"
-                      playsInline
-                      data-testid={`video-player-${currentImageIndex}`}
-                    >
-                      Your browser does not support the video tag.
-                    </video>
+                    <div className="relative flex max-h-full max-w-full flex-col items-center">
+                      <video
+                        src={mediaItems[currentImageIndex]}
+                        className="max-h-80 max-w-full object-contain md:max-h-[70vh]"
+                        controls
+                        controlsList="nodownload"
+                        preload="metadata"
+                        playsInline
+                        aria-label={`${name} video ${currentImageIndex + 1}`}
+                        onError={(event) => setVideoPlaybackError({
+                          index: currentImageIndex,
+                          message: getVideoPlaybackErrorMessage(
+                            mediaItems[currentImageIndex],
+                            event.currentTarget.error?.code,
+                          ),
+                        })}
+                        data-testid={`video-player-${currentImageIndex}`}
+                      >
+                        Your browser does not support the video tag.
+                      </video>
+                      {videoPlaybackError?.index === currentImageIndex && (
+                        <p role="alert" className="mt-2 max-w-full text-center text-sm text-destructive">
+                          {videoPlaybackError.message}
+                        </p>
+                      )}
+                    </div>
                   ) : (
                     <img
                       src={mediaItems[currentImageIndex]}

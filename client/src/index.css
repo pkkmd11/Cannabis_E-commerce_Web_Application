@@ -84,15 +84,12 @@
   .image-carousel {
     scroll-behavior: smooth;
   }
-  
-  .admin-sidebar {
-    @apply transition-transform duration-300 ease-in-out;
-  }
-  
-  @media (max-width: 768px) {
-    .admin-sidebar.closed {
-      @apply transform -translate-x-full;
-    }
+
+  .admin-management .font-myanmar {
+    font-family: var(--font-myanmar);
+    line-height: 1.72;
+    overflow-wrap: break-word;
+    word-break: normal;
   }
   
   .quality-high {
@@ -105,6 +102,19 @@
   
   .quality-low {
     @apply bg-muted text-muted-foreground;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-mobile-sheet,
+  .admin-mobile-sheet-overlay {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .admin-dashboard .animate-pulse,
+  .admin-management .animate-pulse {
+    animation: none !important;
   }
 }
 

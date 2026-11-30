@@ -83,8 +83,11 @@ export function BrandCard({
                 />
               </motion.div>
               <div className="min-w-0">
-                <h1 className="font-myanmar text-[22px] font-semibold leading-tight tracking-[-0.025em] text-[#365314] sm:text-[23px]">
-                  DeeDo ZeeYo
+                <h1
+                  lang={currentLanguage}
+                  className="font-myanmar text-[18px] font-semibold leading-tight tracking-[-0.015em] text-[#365314] sm:text-[20px]"
+                >
+                  {currentLanguage === "my" ? "ဒီးဒို ဇီးရို" : "DeeDo ZeeYo"}
                 </h1>
                 <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.13em] text-[#1F2937]/65 sm:text-[11px]">
                   {currentLanguage === "my"

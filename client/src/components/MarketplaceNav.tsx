@@ -133,10 +133,10 @@ export function MarketplaceNav({
       <div className="relative mx-auto flex h-full max-w-7xl items-center justify-end gap-3 px-4 sm:px-6 lg:px-8">
         <button
           type="button"
-          aria-label="Scroll to top"
+          aria-label="DeeDoZeeYo — scroll to top"
           title="Scroll to top"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="mr-auto flex shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#365314] focus-visible:ring-offset-2"
+          className="mr-auto flex shrink-0 items-center gap-2 rounded-sm transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#365314] focus-visible:ring-offset-2"
         >
           <img
             src="/deedozeeyo-logo.png"
@@ -147,6 +147,9 @@ export function MarketplaceNav({
             data-testid="sticky-bar-logo"
             className="h-8 w-8 object-contain sm:h-9 sm:w-9 md:h-10 md:w-10"
           />
+          <span className="whitespace-nowrap text-xs font-semibold tracking-[-0.02em] text-[#365314] sm:text-[13px] md:text-sm">
+            DeeDoZeeYo
+          </span>
         </button>
         <nav
           aria-label="Main navigation"

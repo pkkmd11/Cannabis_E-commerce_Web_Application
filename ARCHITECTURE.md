@@ -1,5 +1,11 @@
 # DeeDo ZeeYo Architecture
 
+> **Administrator security update:** the historical authentication findings below
+> have been remediated in the current source. See
+> [Administrator session implementation](docs/admin-session-setup.md) for the
+> current session, route-authorization, upload and deployment configuration.
+> The older assessment below is not a current authorization audit result.
+
 > This document describes the code currently in this repository. It is a static
 > architecture review, not a penetration test or a claim that every documented
 > feature is active. Environment variable names are listed where useful; secret

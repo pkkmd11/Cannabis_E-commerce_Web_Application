@@ -1,0 +1,33 @@
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap");
+
+:root {
+  --background: hsl(249, 10%, 98%);
+  --foreground: hsl(0, 0%, 10.98%);
+  --card: hsl(249, 10%, 98%);
+  --card-foreground: hsl(0, 0%, 10.98%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(0, 0%, 10.98%);
+  --primary: hsl(91, 49%, 20%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(87, 47%, 54%);
+  --secondary-foreground: hsl(0, 0%, 100%);
+  --muted: hsl(240, 5%, 96%);
+  --muted-foreground: hsl(0, 0%, 45%);
+  --border: hsl(240, 6%, 90%);
+  --input: hsl(240, 6%, 90%);
+  --ring: hsl(91, 49%, 20%);
+  --cannabis-bg: hsl(220, 14%, 98%);
+  --cannabis-text: hsl(0, 0%, 11%);
+  --radius: 0.75rem;
+  --font-sans: "Inter", "Noto Sans Myanmar", sans-serif;
+  --font-myanmar: "Noto Sans Myanmar", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+}

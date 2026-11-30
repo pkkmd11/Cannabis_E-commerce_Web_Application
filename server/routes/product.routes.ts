@@ -1,8 +1,12 @@
 import type { Express } from "express";
 import fs from "fs/promises";
 import path from "path";
-import { storage } from "../storage";
+import type { IStorage } from "../storage";
 import { insertProductSchema } from "@shared/schema";
+import type { Product } from "@shared/schema";
+import { getImageContentType } from "@shared/siteMetadata";
+import { requireAdmin } from "../middleware/requireAdmin";
+import { parseJson } from "../security/parsers";
 
 function escapeHtml(value: string): string {
   return value
@@ -21,7 +25,7 @@ function setMetaContent(html: string, attribute: "name" | "property", key: strin
   return html.replace(tagPattern, `<meta ${attribute}="${key}" content="${escapeHtml(value)}" />`);
 }
 
-function createProductMetadata(html: string, product: NonNullable<Awaited<ReturnType<typeof storage.getProduct>>>, url: string, origin: string): string {
+function createProductMetadata(html: string, product: Product, url: string, origin: string): string {
   const name = (product.name as { en?: string; my?: string })?.en || "Product";
   const description = (product.description as { en?: string; my?: string })?.en || "";
   const image = product.images?.[0];
@@ -54,6 +58,7 @@ function createProductMetadata(html: string, product: NonNullable<Awaited<Return
 
   if (imageUrl) {
     result = setMetaContent(result, "property", "og:image", imageUrl);
+    result = setMetaContent(result, "property", "og:image:type", getImageContentType(imageUrl));
     result = setMetaContent(result, "name", "twitter:image", imageUrl);
     result = setMetaContent(result, "name", "twitter:image:alt", name);
   }
@@ -65,7 +70,7 @@ function createProductMetadata(html: string, product: NonNullable<Awaited<Return
  * Product Routes
  * Handles all product-related API endpoints for CRUD operations
  */
-export function registerProductRoutes(app: Express) {
+export function registerProductRoutes(app: Express, storage: IStorage) {
   // Serve product-specific HTML metadata so link previews work without client-side JavaScript.
   app.get("/products/:id", async (req, res, next) => {
     try {
@@ -101,7 +106,7 @@ export function registerProductRoutes(app: Express) {
       const products = await storage.getProducts(quality as string);
       res.json(products);
     } catch (error) {
-      console.error('Error fetching products:', error);
+      console.error('Error fetching products');
       res.status(500).json({ error: "Failed to fetch products" });
     }
   });
@@ -116,25 +121,25 @@ export function registerProductRoutes(app: Express) {
       }
       res.json(product);
     } catch (error) {
-      console.error('Error fetching product:', error);
+      console.error('Error fetching product');
       res.status(500).json({ error: "Failed to fetch product" });
     }
   });
 
   // Create a new product
-  app.post("/api/products", async (req, res) => {
+  app.post("/api/products", requireAdmin, parseJson, async (req, res) => {
     try {
       const validatedData = insertProductSchema.parse(req.body);
       const product = await storage.createProduct(validatedData);
       res.status(201).json(product);
     } catch (error) {
-      console.error('Error creating product:', error);
+      console.error('Error creating product');
       res.status(400).json({ error: "Invalid product data" });
     }
   });
 
   // Update an existing product
-  app.put("/api/products/:id", async (req, res) => {
+  app.put("/api/products/:id", requireAdmin, parseJson, async (req, res) => {
     try {
       const { id } = req.params;
       const validatedData = insertProductSchema.partial().parse(req.body);
@@ -144,13 +149,13 @@ export function registerProductRoutes(app: Express) {
       }
       res.json(product);
     } catch (error) {
-      console.error('Error updating product:', error);
+      console.error('Error updating product');
       res.status(400).json({ error: "Invalid product data" });
     }
   });
 
   // Delete a product
-  app.delete("/api/products/:id", async (req, res) => {
+  app.delete("/api/products/:id", requireAdmin, async (req, res) => {
     try {
       const { id } = req.params;
       const success = await storage.deleteProduct(id);
@@ -159,7 +164,7 @@ export function registerProductRoutes(app: Express) {
       }
       res.json({ success: true });
     } catch (error) {
-      console.error('Error deleting product:', error);
+      console.error('Error deleting product');
       res.status(500).json({ error: "Failed to delete product" });
     }
   });

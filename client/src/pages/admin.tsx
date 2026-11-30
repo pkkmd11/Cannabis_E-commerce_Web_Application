@@ -13,6 +13,18 @@ import { useFaqItems, useCreateFaqItem, useUpdateFaqItem, useDeleteFaqItem } fro
 import { useAllCategories, useCreateCategory, useUpdateCategory, useDeleteCategory } from '@/hooks/useCategories';
 import { useContactInfo, useUpdateContactInfo } from '@/hooks/useContacts';
 import { InsertProduct, InsertFaqItem, InsertContactInfo, InsertCategory } from '@shared/schema';
+import { useAdminSession } from '@/hooks/useAdminSession';
+import { queryClient, apiRequest } from '@/lib/queryClient';
+import { useToast } from '@/hooks/use-toast';
+
+const adminSectionTitles: Record<string, string> = {
+  dashboard: 'Dashboard',
+  products: 'Products',
+  categories: 'Categories',
+  contacts: 'Contacts',
+  faq: 'FAQ Management',
+  settings: 'Settings',
+};
 
 /**
  * Admin Page Component
@@ -20,45 +32,91 @@ import { InsertProduct, InsertFaqItem, InsertContactInfo, InsertCategory } from 
  * Includes authentication check and delegates to section-specific components
  */
 export default function AdminPage() {
-  const [activeSection, setActiveSection] = useState('dashboard');
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const session = useAdminSession();
   const [, setLocation] = useLocation();
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-
-  // Check authentication on mount
   useEffect(() => {
-    const adminAuth = sessionStorage.getItem('adminAuth');
-    if (adminAuth === 'true') {
-      setIsAuthenticated(true);
-    } else {
-      setLocation('/');
-    }
-  }, [setLocation]);
+    if (session.isSuccess && !session.data) setLocation('/');
+  }, [session.isSuccess, session.data, setLocation]);
+  if (session.isPending || !session.isFetchedAfterMount) return <p role="status" className="p-6">Verifying administrator session…</p>;
+  if (session.isError) return (
+    <div role="alert" className="p-6">
+      <p>Unable to verify your session. Please check your connection.</p>
+      <button onClick={() => session.refetch()} className="underline">Retry</button>
+    </div>
+  );
+  if (!session.data?.authenticated) return null;
+  return <AdminWorkspace />;
+}
+
+function AdminWorkspace() {
+  const [activeSection, setActiveSection] = useState('dashboard');
+  const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
+  const [pendingDashboardAdd, setPendingDashboardAdd] = useState<'products' | 'categories' | 'faq' | null>(null);
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
 
   // Data hooks
-  const { data: products = [], isLoading: productsLoading } = useProducts();
+  const {
+    data: products = [],
+    isLoading: productsLoading,
+    isError: productsError,
+    refetch: retryProducts,
+  } = useProducts();
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct();
   const deleteProduct = useDeleteProduct();
 
-  const { data: faqItems = [], isLoading: faqLoading } = useFaqItems();
+  const {
+    data: faqItems = [],
+    isLoading: faqLoading,
+    isError: faqError,
+    refetch: retryFaqItems,
+  } = useFaqItems();
   const createFaqItem = useCreateFaqItem();
   const updateFaqItem = useUpdateFaqItem();
   const deleteFaqItem = useDeleteFaqItem();
 
-  const { data: allCategories = [], isLoading: categoriesLoading } = useAllCategories();
+  const {
+    data: allCategories = [],
+    isLoading: categoriesLoading,
+    isError: categoriesError,
+    refetch: retryCategories,
+  } = useAllCategories();
   const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory();
   const deleteCategory = useDeleteCategory();
 
-  const { data: contactInfo = [], isLoading: contactLoading } = useContactInfo();
+  const {
+    data: contactInfo = [],
+    isLoading: contactLoading,
+    isError: contactError,
+    refetch: retryContacts,
+  } = useContactInfo();
   const updateContactInfo = useUpdateContactInfo();
 
+  const handleDashboardAdd = (section: 'products' | 'categories' | 'faq') => {
+    setPendingDashboardAdd(section);
+    setActiveSection(section);
+  };
+
+  const handleDashboardAddHandled = () => setPendingDashboardAdd(null);
+
+  const retryDashboardData = () => {
+    if (productsError) void retryProducts();
+    if (categoriesError) void retryCategories();
+    if (faqError) void retryFaqItems();
+    if (contactError) void retryContacts();
+  };
+
   // Handlers
-  const handleLogout = () => {
-    sessionStorage.removeItem('adminAuth');
-    sessionStorage.removeItem('adminUsername');
-    setLocation('/');
+  const handleLogout = async () => {
+    try {
+      await apiRequest('POST', '/api/admin/logout');
+      queryClient.clear();
+      setLocation('/');
+    } catch {
+      toast({ title: 'Logout failed', description: 'Please retry. Your session has not been cleared.', variant: 'destructive' });
+    }
   };
 
   const handleCreateProduct = async (productData: InsertProduct) => {
@@ -182,13 +240,38 @@ export default function AdminPage() {
   const renderContent = () => {
     switch (activeSection) {
       case 'dashboard':
-        return <Dashboard products={products} />;
+        return (
+          <Dashboard
+            products={products}
+            categories={allCategories}
+            faqItems={faqItems}
+            contactInfo={contactInfo}
+            productsLoading={productsLoading}
+            categoriesLoading={categoriesLoading}
+            faqLoading={faqLoading}
+            contactsLoading={contactLoading}
+            productsError={productsError}
+            categoriesError={categoriesError}
+            faqError={faqError}
+            contactsError={contactError}
+            onRetry={retryDashboardData}
+            onAddProduct={() => handleDashboardAdd('products')}
+            onAddCategory={() => handleDashboardAdd('categories')}
+            onAddFaq={() => handleDashboardAdd('faq')}
+            onManageContacts={() => setActiveSection('contacts')}
+          />
+        );
       
       case 'products':
         return (
           <ProductManagement
             products={products}
             isLoading={productsLoading}
+            productsError={productsError}
+            isSubmitting={createProduct.isPending || updateProduct.isPending}
+            autoOpenAddForm={pendingDashboardAdd === 'products'}
+            onAutoOpenHandled={handleDashboardAddHandled}
+            onRetryProducts={() => { void retryProducts(); }}
             onCreateProduct={handleCreateProduct}
             onUpdateProduct={handleUpdateProduct}
             onDeleteProduct={handleDeleteProduct}
@@ -201,6 +284,10 @@ export default function AdminPage() {
           <CategoryManagement
             categories={allCategories}
             isLoading={categoriesLoading}
+            isError={categoriesError}
+            onRetry={() => { void retryCategories(); }}
+            autoOpenAddForm={pendingDashboardAdd === 'categories'}
+            onAutoOpenHandled={handleDashboardAddHandled}
             onCreateCategory={handleCreateCategory}
             onUpdateCategory={handleUpdateCategory}
             onDeleteCategory={handleDeleteCategory}
@@ -212,6 +299,11 @@ export default function AdminPage() {
           <FaqManagement
             faqItems={faqItems}
             isLoading={faqLoading}
+            isError={faqError}
+            isSubmitting={createFaqItem.isPending || updateFaqItem.isPending}
+            onRetry={() => { void retryFaqItems(); }}
+            autoOpenAddForm={pendingDashboardAdd === 'faq'}
+            onAutoOpenHandled={handleDashboardAddHandled}
             onCreateFaqItem={handleCreateFaqItem}
             onUpdateFaqItem={handleUpdateFaqItem}
             onDeleteFaqItem={handleDeleteFaqItem}
@@ -223,6 +315,9 @@ export default function AdminPage() {
           <ContactManagement
             contactInfo={contactInfo}
             isLoading={contactLoading}
+            isError={contactError}
+            onRetry={() => { void retryContacts(); }}
+            isUpdating={updateContactInfo.isPending}
             onUpdate={handleUpdateContactInfo}
           />
         );
@@ -231,32 +326,31 @@ export default function AdminPage() {
         return <AdminSettings />;
       
       default:
-        return <Dashboard products={products} />;
+        return null;
     }
   };
 
-  if (!isAuthenticated) {
-    return null;
-  }
-
   return (
-    <div className="min-h-screen bg-cannabis-bg flex">
+    <div className="flex min-h-screen flex-col bg-cannabis-bg md:pl-64">
       <AdminSidebar
         activeSection={activeSection}
+        activeSectionTitle={adminSectionTitles[activeSection] ?? 'Admin'}
         onSectionChange={setActiveSection}
         onLogout={handleLogout}
-        isOpen={sidebarOpen}
-        onToggle={() => setSidebarOpen(!sidebarOpen)}
+        mobileOpen={mobileNavigationOpen}
+        onMobileOpenChange={setMobileNavigationOpen}
       />
 
-      <div className="flex-1 flex flex-col">
-        <main className="flex-1 p-6 lg:p-8">
-          <div className="max-w-7xl mx-auto">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <main className="w-full min-w-0 max-w-full flex-1 px-3 py-5 sm:px-5 sm:py-6 lg:px-8 lg:py-8">
+          <div className="mx-auto w-full min-w-0 max-w-7xl">
             {renderContent()}
           </div>
         </main>
 
-        <Footer />
+        <div className="min-w-0 max-w-full">
+          <Footer />
+        </div>
       </div>
     </div>
   );
