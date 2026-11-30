@@ -13,6 +13,7 @@ import { LOGIN_ATTEMPT_LIMIT, LOGIN_WINDOW_MS } from "./config";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { VideoProcessingError } from "../video-conversion";
+import { VIDEO_CONVERTED_FILE_NAME } from "../upload-path";
 
 // Explicit fixture only. Runtime has no memory fallback.
 export class TestLoginAttemptStore implements LoginAttemptStore {
@@ -122,9 +123,9 @@ export async function harness(options: { production?: boolean; allowedOrigins?: 
       if (videoProcessingFails) {
         throw new VideoProcessingError("VIDEO_CONVERSION_FAILED", 422, "The video could not be processed.");
       }
-      const outputPath = join(tempDir, "test-converted.mp4");
+      const outputPath = join(tempDir, VIDEO_CONVERTED_FILE_NAME);
       await writeFile(outputPath, testMp4Output);
-      return outputPath;
+      return "converted";
     },
     uploadFile: async data => {
       if (uploadFails) throw new Error("SENSITIVE_SYNTHETIC_R2_ERROR");

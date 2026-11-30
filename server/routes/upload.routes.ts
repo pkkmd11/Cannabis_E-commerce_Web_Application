@@ -1,8 +1,8 @@
 import type { Express, RequestHandler } from "express";
 import multer from "multer";
 import { randomUUID } from "node:crypto";
-import { createReadStream } from "node:fs";
-import { mkdtemp, rm, stat } from "node:fs/promises";
+import { constants } from "node:fs";
+import { mkdtemp, open as openFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
@@ -14,6 +14,11 @@ import {
   readVideoHeader,
   VideoProcessingError,
 } from "../video-conversion";
+import {
+  resolveContainedFilePath,
+  VIDEO_CONVERTED_FILE_NAME,
+  type VideoOutputKind,
+} from "../upload-path";
 import {
   MAX_PRODUCT_IMAGE_UPLOAD_BYTES,
   MAX_PRODUCT_IMAGE_UPLOAD_FILES,
@@ -51,7 +56,14 @@ export interface VideoProcessorInput {
   sourceMimeType: string;
   tempDir: string;
 }
-export type VideoProcessor = (input: VideoProcessorInput) => Promise<string>;
+export type VideoProcessor = (input: VideoProcessorInput) => Promise<VideoOutputKind>;
+
+const defaultVideoProcessor: VideoProcessor = async ({ sourcePath, sourceMimeType, tempDir }) => {
+  const outputPath = await convertVideoToMp4(sourcePath, sourceMimeType, tempDir);
+  if (outputPath === sourcePath) return "source";
+  if (outputPath === join(tempDir, VIDEO_CONVERTED_FILE_NAME)) return "converted";
+  throw new Error("Video processor returned an unexpected output");
+};
 
 interface UploadRequest extends Express.Request {
   uploadTempDir?: string;
@@ -155,8 +167,7 @@ export function registerUploadRoutes(
   app: Express,
   uploadFile: UploadFile,
   beforeParse?: RequestHandler,
-  processVideo: VideoProcessor = ({ sourcePath, sourceMimeType, tempDir }) =>
-    convertVideoToMp4(sourcePath, sourceMimeType, tempDir),
+  processVideo: VideoProcessor = defaultVideoProcessor,
 ) {
   const imageUpload = multer({
     storage: multer.memoryStorage(),
@@ -265,37 +276,50 @@ export function registerUploadRoutes(
             return;
           }
 
-          const outputPath = await processVideo({
+          const outputKind = await processVideo({
             sourcePath: file.path,
             sourceMimeType: file.mimetype,
             tempDir,
           });
-          const outputStats = await stat(outputPath);
-          if (outputStats.size > MAX_VIDEO_BYTES) {
-            res.status(413).json({ message: "The converted video exceeds the 50 MiB storage limit.", code: "VIDEO_OUTPUT_TOO_LARGE" });
-            return;
-          }
-          const outputHeader = await readVideoHeader(outputPath);
-          if (!hasMp4Signature(outputHeader)) {
-            res.status(422).json({ message: "The converted video could not be validated. Please try another file.", code: "VIDEO_CONVERSION_FAILED" });
-            return;
-          }
-
-          const stream = createReadStream(outputPath);
-          let url: string;
+          const candidatePath = outputKind === "source"
+            ? file.path
+            : outputKind === "converted"
+              ? join(tempDir, VIDEO_CONVERTED_FILE_NAME)
+              : null;
+          if (!candidatePath) throw new Error("Video processor returned an invalid output kind");
+          const outputPath = await resolveContainedFilePath(tempDir, candidatePath);
+          const outputHandle = await openFile(outputPath, constants.O_RDONLY | constants.O_NOFOLLOW);
           try {
-            url = await uploadFile({
-              file: stream,
-              contentLength: outputStats.size,
-              contentType: "video/mp4",
-              folder: "products-video",
-              fileName: `${randomUUID()}.mp4`,
-            });
+            const outputStats = await outputHandle.stat();
+            if (!outputStats.isFile()) throw new Error("Video output must be a regular file");
+            if (outputStats.size > MAX_VIDEO_BYTES) {
+              res.status(413).json({ message: "The converted video exceeds the 50 MiB storage limit.", code: "VIDEO_OUTPUT_TOO_LARGE" });
+              return;
+            }
+            const outputHeader = await readVideoHeader(outputPath);
+            if (!hasMp4Signature(outputHeader)) {
+              res.status(422).json({ message: "The converted video could not be validated. Please try another file.", code: "VIDEO_CONVERSION_FAILED" });
+              return;
+            }
+
+            const stream = outputHandle.createReadStream({ autoClose: false });
+            let url: string;
+            try {
+              url = await uploadFile({
+                file: stream,
+                contentLength: outputStats.size,
+                contentType: "video/mp4",
+                folder: "products-video",
+                fileName: `${randomUUID()}.mp4`,
+              });
+            } finally {
+              stream.destroy();
+            }
+            await cleanupUploadTempDir(uploadReq);
+            res.json({ urls: [url] });
           } finally {
-            stream.destroy();
+            await outputHandle.close();
           }
-          await cleanupUploadTempDir(uploadReq);
-          res.json({ urls: [url] });
           return;
         }
 
