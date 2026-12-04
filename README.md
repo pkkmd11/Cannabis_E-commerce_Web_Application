@@ -1,12 +1,12 @@
 # Cannabis E-commerce Web Application
 
-A bilingual (English and Myanmar) storefront and admin application for managing a product catalog, site content, and customer contact channels.
+A bilingual (English and Myanmar) product catalog with contact-based customer inquiries and an admin panel for supported management tasks.
 
 ## Features
 
 - English and Myanmar storefront content.
 - Product catalog with categories, availability, images, and video galleries.
-- Admin tools for products, categories, FAQs, contact channels, and site content.
+- Admin tools currently support product and category management, FAQs, contact channels, and account settings.
 - Cloudflare R2 integration for uploaded media.
 - Responsive web interface built with React and TypeScript.
 
@@ -68,18 +68,28 @@ Set `NEW_PG_DATABASE_URL` or `DATABASE_URL` for the database; if both are set, `
 
 ## Admin access
 
-The admin interface is available at `/admin`. There is no public sign-up or first-admin bootstrap command or endpoint. Normal production startup does not invoke the legacy seed routine, so a new database will not receive an admin account automatically. This repository does not provide a documented safe provisioning procedure; obtain one from the project owner before deployment. After an account is provisioned, Admin Settings can update its credentials.
+The admin interface is available at `/admin`. There is no public sign-up or first-admin bootstrap command or endpoint. Normal production startup does not invoke the legacy seed routine, so a new database will not receive an admin account automatically. This repository does not provide a documented safe provisioning procedure; obtain one from the project owner before deployment. After an account is provisioned, Admin Settings can update its credentials. The sidebar also shows Content and Media entries, but those views are not wired to working pages in the current admin screen.
 
-## Common commands
+## Current limitations
+
+- Customer inquiries are contact-based. The app does not implement a cart, checkout, payment processing, or order records.
+- The admin screen supports products, categories, FAQs, contacts, and account settings. Its Content and Media sidebar entries do not currently open implemented views.
+- There is no public sign-up or first-admin bootstrap command. An operator must arrange initial account provisioning before admin access is available.
+- The repository has no checked-in migration history or production migration command. Use `npm run db:push` only for a new or development database; production schema changes need a separately reviewed migration and backup procedure.
+
+## Available npm scripts
 
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Start the local development server. |
-| `npm run check` | Run TypeScript, PWA, and database-configuration checks. |
-| `npm run test:e2e` | Run the Playwright end-to-end suite. |
 | `npm run build` | Build the frontend and production server bundle. |
 | `npm start` | Start the production server after a build. |
-| `npm run db:push` | Apply the Drizzle schema to the configured database. |
+| `npm run check` | Run TypeScript, PWA, and database-configuration checks. |
+| `npm run check:pwa` | Run PWA asset checks and their tests. |
+| `npm run test:pwa` | Run PWA icon tests. |
+| `npm run test:database-config` | Run database configuration and readiness tests. |
+| `npm run test:e2e` | Run the Playwright end-to-end suite. |
+| `npm run db:push` | Apply the Drizzle schema; development databases only. |
 
 ## Documentation
 

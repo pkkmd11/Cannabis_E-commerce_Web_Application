@@ -28,6 +28,10 @@ Set one database URL for normal operation. If both database variables are set, `
 
 `server/config.ts` also reads optional old/new Supabase integration variables (`NEW_SUPABASE_URL`, `NEW_SUPABASE_SERVICE_ROLE_KEY`, `OLD_SUPABASE_URL`, and `OLD_SUPABASE_SERVICE_ROLE_KEY`, with the older `OLD_SUPABASE_URL_SERVICE_ROLE_KEY` alias). The current application has no active consumers for these values. A separate object-storage helper reads `PUBLIC_OBJECT_SEARCH_PATHS` and `PRIVATE_OBJECT_DIR`, but the current upload route uses Cloudflare R2 instead. These settings are not required for a standard deployment.
 
+## Configure Cloudflare R2 media
+
+The current upload flow uses Cloudflare R2. Create the bucket named by `R2_BUCKET_NAME`, configure a server-side R2 API token with the object access needed by the application, and set `R2_PUBLIC_DOMAIN` to the public hostname that serves those objects. Keep the account and API credentials in the deployment secret manager. After deployment, verify an uploaded product asset can be fetched through the configured public hostname.
+
 ## Prepare the database
 
 Use a dedicated database for development and testing. `npm run db:push` applies the Drizzle schema to the database selected by `NEW_PG_DATABASE_URL` (preferred) or `DATABASE_URL`. Limit this command to new or development databases. The repository has no checked-in migration history or production migration command; do not use `db:push` as a production deployment step. Production schema changes need a separately reviewed and backed-up migration procedure.
@@ -54,9 +58,10 @@ The current Replit workspace uses Autoscale with `npm run build` as the build co
 
 - [ ] Production secrets are configured outside the repository.
 - [ ] `NEW_PG_DATABASE_URL` or `DATABASE_URL` points to the intended production database; if both are set, `NEW_PG_DATABASE_URL` takes precedence.
-- [ ] The database schema is reviewed and prepared for the deployed application version.
+- [ ] The database schema is prepared for the deployed version using a reviewed production migration procedure; do not use `db:push` for production.
+- [ ] A verified database backup is available before any production schema change.
 - [ ] R2 credentials, bucket name, and public media hostname are correct.
-- [ ] An admin account is provisioned through a trusted process; no default login is assumed.
+- [ ] The project owner has arranged a secure first-admin provisioning procedure; this repository does not provide one.
 - [ ] `npm run check` passes and the production build starts successfully.
 
 ## Troubleshooting
