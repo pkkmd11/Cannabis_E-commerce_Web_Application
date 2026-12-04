@@ -1,180 +1,90 @@
 # Cannabis E-commerce Web Application
 
-A bilingual (Myanmar/English) cannabis e-commerce platform with admin management panel.
+A bilingual (English and Myanmar) storefront and admin application for managing a product catalog, site content, and customer contact channels.
 
 ## Features
 
-- **Bilingual Support**: Myanmar and English languages
-- **Product Catalog**: Three quality tiers (High, Medium, Low) with images and videos
-- **Contact-Based Ordering**: Telegram, WhatsApp, Messenger, Line integration
-- **Admin Panel**: Manage products, FAQ, contacts, and site content
-- **Cloud Storage**: Cloudflare R2 for media files
-- **Responsive Design**: Mobile-first modern UI
+- English and Myanmar storefront content.
+- Product catalog with categories, availability, images, and video galleries.
+- Admin tools for products, categories, FAQs, contact channels, and site content.
+- Cloudflare R2 integration for uploaded media.
+- Responsive web interface built with React and TypeScript.
 
-## Tech Stack
+## Technology
 
-- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Shadcn/ui
-- **Backend**: Node.js, Express.js, TypeScript
-- **Database**: PostgreSQL (Supabase)
-- **Storage**: Cloudflare R2
-- **ORM**: Drizzle ORM
+- Frontend: React, TypeScript, Vite, Tailwind CSS, and shadcn/ui.
+- Backend: Node.js, Express, and TypeScript.
+- Database: PostgreSQL, with Supabase supported; Drizzle ORM.
+- Media storage: Cloudflare R2 (S3-compatible).
 
-## Quick Start
+## Requirements
 
-### 1. Clone and Install
+- Node.js 18 or later and npm 8 or later.
+- A PostgreSQL database for local development (Supabase is supported).
+- A Cloudflare R2 bucket for media upload and delivery features.
 
-```bash
-git clone <your-repository-url>
-cd <project-directory>
-npm install
-```
+## Local development
 
-### 2. Configure Environment
+1. Clone the repository and install the locked dependencies:
 
-Copy `env.example` to `.env` and fill in your values:
+   ```bash
+   git clone https://github.com/pkkmd11/Cannabis_E-commerce_Web_Application.git
+   cd Cannabis_E-commerce_Web_Application
+   npm ci
+   ```
 
-```bash
-cp env.example .env
-```
+2. Create a local environment file and add your development credentials:
 
-Required environment variables:
+   ```bash
+   cp env.example .env
+   ```
 
-| Variable | Description |
-|----------|-------------|
-| `DATABASE_URL` | Supabase PostgreSQL connection string |
-| `R2_ACCOUNT_ID` | Cloudflare account ID |
-| `R2_ACCESS_KEY_ID` | Cloudflare R2 access key |
-| `R2_SECRET_ACCESS_KEY` | Cloudflare R2 secret key |
-| `R2_BUCKET_NAME` | R2 bucket name (e.g., `cana-products`) |
-| `R2_PUBLIC_DOMAIN` | R2 public bucket URL |
+   See [Environment variables](#environment-variables). Never commit `.env` or paste credentials into issues or pull requests.
 
-### 3. Setup Database
+3. For a new development database, apply the schema and start the app:
 
-```bash
-npm run db:push
-```
+   ```bash
+   npm run db:push
+   npm run dev
+   ```
 
-### 4. Run Development Server
+   Open `http://localhost:5000`. Use a dedicated development database; review schema changes before applying them to any existing or production database.
 
-```bash
-npm run dev
-```
+## Environment variables
 
-App runs at `http://localhost:5000`
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string. |
+| `R2_ACCOUNT_ID` | Cloudflare account identifier for R2. |
+| `R2_ACCESS_KEY_ID` | R2 access key used by the server. |
+| `R2_SECRET_ACCESS_KEY` | R2 secret key used by the server. |
+| `R2_BUCKET_NAME` | Name of the media bucket. |
+| `R2_PUBLIC_DOMAIN` | Public base URL used for media links. |
+| `NODE_ENV` | Runtime mode; use `production` for production builds. |
+| `PORT` | HTTP port; defaults to `5000` when unset. |
 
-## External Services Setup
+Use a secret manager for deployment credentials. The values in `env.example` are placeholders only.
 
-### Supabase (Database)
+## Admin access
 
-1. Create project at [supabase.com](https://supabase.com)
-2. Go to **Settings > Database > Connection String**
-3. Copy the URI and add your password
-4. Set as `DATABASE_URL` in `.env`
+The admin interface is available at `/admin`. There is no public sign-up flow, and the production server does not create an admin account on startup. Do not rely on `admin` / `admin` credentials. An account must be provisioned by a trusted project operator before login. After signing in, use Admin Settings to change account credentials when needed.
 
-### Cloudflare R2 (File Storage)
+## Common commands
 
-1. Create account at [dash.cloudflare.com](https://dash.cloudflare.com)
-2. Go to **R2 > Create bucket** (name: `cana-products`)
-3. Create folders: `products-images/` and `products-video/`
-4. **Manage R2 API Tokens > Create API Token** (Object Read & Write)
-5. Enable public access on the bucket
-6. Copy credentials to `.env`
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the local development server. |
+| `npm run check` | Run TypeScript, PWA, and database-configuration checks. |
+| `npm run test:e2e` | Run the Playwright end-to-end suite. |
+| `npm run build` | Build the frontend and production server bundle. |
+| `npm start` | Start the production server after a build. |
+| `npm run db:push` | Apply the Drizzle schema to the configured database. |
 
-## Admin Access
+## Documentation
 
-- **URL**: `/admin` (click Admin link on homepage)
-- **Default credentials**: `admin` / `admin`
-- Change password after first login in Admin Settings
-
-## Project Structure
-
-```
-├── client/                 # React frontend
-│   ├── src/
-│   │   ├── components/     # UI components
-│   │   ├── pages/          # Page components
-│   │   │   ├── home.tsx    # Customer storefront
-│   │   │   └── admin/      # Admin panel pages
-│   │   ├── hooks/          # Custom React hooks
-│   │   └── lib/            # Utilities
-├── server/                 # Express backend
-│   ├── routes/             # API route handlers
-│   ├── database.ts         # Database connection
-│   ├── storage.ts          # Data storage layer
-│   └── objectStorage.ts    # R2 file operations
-├── shared/                 # Shared types
-│   └── schema.ts           # Database schema & types
-└── env.example             # Environment template
-```
-
-## Available Scripts
-
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start development server |
-| `npm run build` | Build for production |
-| `npm start` | Start production server |
-| `npm run db:push` | Push database schema |
-| `npm run check` | TypeScript type check |
-
-## Production Deployment
-
-### Build
-
-```bash
-npm run build
-npm start
-```
-
-### With PM2 (Recommended)
-
-```bash
-npm install -g pm2
-pm2 start dist/index.js --name cannabis-ecommerce
-pm2 save
-pm2 startup
-```
-
-### With Nginx (Reverse Proxy)
-
-```nginx
-server {
-    listen 80;
-    server_name your-domain.com;
-
-    location / {
-        proxy_pass http://localhost:5000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_cache_bypass $http_upgrade;
-    }
-}
-```
-
-## Troubleshooting
-
-**Database connection error:**
-- Verify `DATABASE_URL` is correct
-- Check if Supabase project is active (not paused)
-
-**File upload not working:**
-- Verify all R2 environment variables
-- Check bucket has public access enabled
-- Confirm API token has read/write permissions
-
-**Build errors:**
-```bash
-rm -rf node_modules dist
-npm install
-npm run build
-```
+- [Deployment guide](DEPLOYMENT.md)
+- [Contributing guide](CONTRIBUTING.md)
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) file.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+MIT. See [LICENSE](LICENSE).

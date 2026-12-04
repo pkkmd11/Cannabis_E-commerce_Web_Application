@@ -1,4 +1,4 @@
-# Contributing to Cannabis E-commerce Platform
+# Contributing to Cannabis E-commerce Web Application
 
 Thank you for your interest in contributing to this project! This document provides guidelines and instructions for contributing.
 
@@ -26,12 +26,12 @@ By participating in this project, you agree to maintain a respectful and inclusi
 1. **Fork the repository** on GitHub
 2. **Clone your fork** locally:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/cannabis-ecommerce.git
-   cd cannabis-ecommerce
+   git clone https://github.com/YOUR_USERNAME/Cannabis_E-commerce_Web_Application.git
+   cd Cannabis_E-commerce_Web_Application
    ```
 3. **Add the upstream remote**:
    ```bash
-   git remote add upstream https://github.com/ORIGINAL_OWNER/cannabis-ecommerce.git
+   git remote add upstream https://github.com/pkkmd11/Cannabis_E-commerce_Web_Application.git
    ```
 
 ## Development Setup
@@ -46,25 +46,28 @@ By participating in this project, you agree to maintain a respectful and inclusi
 
 1. Install dependencies:
    ```bash
-   npm install
+   npm ci
    ```
 
 2. Copy the environment file:
    ```bash
-   cp .env.example .env
+   cp env.example .env
    ```
 
 3. Configure your `.env` file with your database and storage credentials
 
-4. Push the database schema:
+4. For a new development database, apply the schema:
    ```bash
    npm run db:push
    ```
+   Use a dedicated development database. Review schema changes before applying them to any existing or production database.
 
 5. Start the development server:
    ```bash
    npm run dev
    ```
+
+   The production server does not create an admin account on startup. See the [README](README.md#admin-access) for the account requirements.
 
 ## Making Changes
 
@@ -102,7 +105,7 @@ refactor: Simplify product filtering logic
 
 1. **Ensure your code follows the style guidelines**
 
-2. **Test your changes** thoroughly
+2. **Run the relevant checks** (for example, `npm run check` and, for end-to-end changes, `npm run test:e2e`)
 
 3. **Update documentation** if needed
 
