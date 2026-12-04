@@ -26,7 +26,7 @@ Set these values in your hosting provider's secret manager. For local work, copy
 
 Set one database URL for normal operation. If both database variables are set, `NEW_PG_DATABASE_URL` takes precedence. The public R2 URL must match the hostname configured to serve the bucket's media. Keep API credentials private and grant only the access required by the application.
 
-`server/config.ts` also reads legacy Supabase migration settings (`NEW_SUPABASE_URL`, `NEW_SUPABASE_SERVICE_ROLE_KEY`, `OLD_SUPABASE_URL`, and `OLD_SUPABASE_SERVICE_ROLE_KEY`, with the older `OLD_SUPABASE_URL_SERVICE_ROLE_KEY` alias). The current application has no active consumers for these values. A separate object-storage helper reads `PUBLIC_OBJECT_SEARCH_PATHS` and `PRIVATE_OBJECT_DIR`, but the current upload route uses Cloudflare R2 instead. These settings are not required for a standard deployment.
+`server/config.ts` also reads optional old/new Supabase integration variables (`NEW_SUPABASE_URL`, `NEW_SUPABASE_SERVICE_ROLE_KEY`, `OLD_SUPABASE_URL`, and `OLD_SUPABASE_SERVICE_ROLE_KEY`, with the older `OLD_SUPABASE_URL_SERVICE_ROLE_KEY` alias). The current application has no active consumers for these values. A separate object-storage helper reads `PUBLIC_OBJECT_SEARCH_PATHS` and `PRIVATE_OBJECT_DIR`, but the current upload route uses Cloudflare R2 instead. These settings are not required for a standard deployment.
 
 ## Prepare the database
 
