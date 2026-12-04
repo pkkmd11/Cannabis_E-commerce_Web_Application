@@ -1,7 +1,7 @@
 # Cannabis E-commerce Web Application
 
 ## Overview
-This project is a comprehensive cannabis e-commerce web application, leveraging React, TypeScript, and Express.js. It features a bilingual (Myanmar/English) client storefront and a secure admin panel. The application is designed to showcase cannabis products organized by quality tiers with rich media support, contact integration, and robust content management capabilities. The business vision is to provide a modern, maintainable, and scalable platform for cannabis product sales, focusing on user experience and administrative efficiency.
+This project is a bilingual (Myanmar/English) cannabis product catalog with a React storefront, Express API, PostgreSQL data layer, and Cloudflare R2 media storage. It includes an admin interface, but some admin views are incomplete and server-side authorization is not implemented. Customer inquiries are routed through contact channels; the app does not provide checkout or payment processing.
 
 ## User Preferences
 Preferred communication style: Simple, everyday language.
@@ -33,7 +33,7 @@ Preferred communication style: Simple, everyday language.
 ### Authentication & Authorization
 - **Admin Access**: Custom username/password authentication with bcrypt hashing for secure storage.
 - **Session Management**: sessionStorage-based authentication state.
-- **Security**: Admin routes are protected with authentication checks, and credential changes require current password verification.
+- **Security limitation**: The client uses a browser-side login gate; server-side authorization is not implemented for admin operations. Do not describe the admin API as protected until server-side authorization is added.
 
 ### Product Management
 - **Dynamic Categories**: Admin-managed categories stored in database (replaces hardcoded quality tiers). Each category has multilingual name (en/my), slug, CSS className, display order, and active status.
@@ -42,9 +42,8 @@ Preferred communication style: Simple, everyday language.
 - **Features**: Soft delete functionality via active/inactive states.
 
 ### Content Management
-- **Dynamic Sections**: Configurable site sections (about, how-to-order, FAQ).
-- **Multilingual CMS**: Full content management in both languages.
-- **Contact Integration**: QR codes and direct links for Telegram, WhatsApp, and Messenger.
+- **Content API**: Routes support bilingual site content, but no active content editor is wired into the admin screen.
+- **Contact Integration**: Admin tools manage supported contact channels and links.
 - **FAQ System**: Manageable question/answer pairs with ordering and active status.
 
 ### File Upload & Media
@@ -62,7 +61,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Cloud Services
 - **Cloudflare R2**: S3-compatible object storage for all files and media (`@aws-sdk/client-s3`).
-- **Vercel**: Deployment platform.
+- **Replit Autoscale**: Current workspace deployment; build with `npm run build` and run with `npm run start`.
 - **dotenv**: Environment variable management.
 
 ### UI & Component Libraries

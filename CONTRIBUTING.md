@@ -1,4 +1,4 @@
-# Contributing to Cannabis E-commerce Platform
+# Contributing to Cannabis E-commerce Web Application
 
 Thank you for your interest in contributing to this project! This document provides guidelines and instructions for contributing.
 
@@ -26,45 +26,48 @@ By participating in this project, you agree to maintain a respectful and inclusi
 1. **Fork the repository** on GitHub
 2. **Clone your fork** locally:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/cannabis-ecommerce.git
-   cd cannabis-ecommerce
+   git clone https://github.com/YOUR_USERNAME/Cannabis_E-commerce_Web_Application.git
+   cd Cannabis_E-commerce_Web_Application
    ```
 3. **Add the upstream remote**:
    ```bash
-   git remote add upstream https://github.com/ORIGINAL_OWNER/cannabis-ecommerce.git
+   git remote add upstream https://github.com/pkkmd11/Cannabis_E-commerce_Web_Application.git
    ```
 
 ## Development Setup
 
 ### Prerequisites
 
-- Node.js v18.0.0 or higher
-- npm v8.0.0 or higher
+- Node.js v20.11.0 or higher
+- npm v9.0.0 or higher (the lockfile uses format version 3)
 - PostgreSQL v14.0 or higher (or Supabase account)
 
 ### Installation
 
 1. Install dependencies:
    ```bash
-   npm install
+   npm ci
    ```
 
 2. Copy the environment file:
    ```bash
-   cp .env.example .env
+   cp env.example .env
    ```
 
 3. Configure your `.env` file with your database and storage credentials
 
-4. Push the database schema:
+4. For a new development database, apply the schema:
    ```bash
    npm run db:push
    ```
+   Use a dedicated development database. Review schema changes before applying them to any existing or production database.
 
 5. Start the development server:
    ```bash
    npm run dev
    ```
+
+   The production server does not create an admin account on startup. See the [README](README.md#admin-access) for the account requirements.
 
 ## Making Changes
 
@@ -102,7 +105,7 @@ refactor: Simplify product filtering logic
 
 1. **Ensure your code follows the style guidelines**
 
-2. **Test your changes** thoroughly
+2. **Run the relevant checks** (for example, `npm run check` and, for end-to-end changes, `npm run test:e2e`)
 
 3. **Update documentation** if needed
 
@@ -150,21 +153,35 @@ refactor: Simplify product filtering logic
 - Ensure responsive design for mobile devices
 - Use the existing shadcn/ui component library
 
-### File Organization
+### Selected Project Structure
 
-```
-client/src/
-  components/     # React components
-    ui/           # shadcn/ui primitives
-  hooks/          # Custom React hooks
-  pages/          # Page components
-  lib/            # Utility functions
-  types/          # TypeScript types
-
+```text
+client/
+  public/                 # Static browser assets
+  src/
+    components/           # Application components
+      ui/                 # Shared UI primitives
+    hooks/                # React hooks
+    lib/                  # Frontend utilities
+    pages/
+      admin/              # Admin screens
+    types/                # Frontend types
 server/
-  routes/         # API route handlers
-  storage.ts      # Data access layer
-  database.ts     # Database connection
+  routes/                 # API route handlers
+  config.ts               # Environment and database URL selection
+  database.ts             # PostgreSQL connection
+  r2-client.ts            # Cloudflare R2 client
+  storage.ts              # Database-backed application storage
+shared/
+  schema.ts               # Shared database schema and types
+scripts/                  # Project checks
+tests/e2e/                # Playwright end-to-end tests
+artifacts/mockup-sandbox/ # Separate Replit component-preview artifact
+
+package.json              # Scripts and dependencies
+env.example               # Local environment template
+vite.config.ts            # Frontend build configuration
+drizzle.config.ts         # Drizzle schema configuration
 ```
 
 ## Reporting Issues
