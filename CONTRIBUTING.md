@@ -38,8 +38,8 @@ By participating in this project, you agree to maintain a respectful and inclusi
 
 ### Prerequisites
 
-- Node.js v18.0.0 or higher
-- npm v8.0.0 or higher
+- Node.js v20.11.0 or higher
+- npm v9.0.0 or higher (the lockfile uses format version 3)
 - PostgreSQL v14.0 or higher (or Supabase account)
 
 ### Installation
@@ -153,21 +153,35 @@ refactor: Simplify product filtering logic
 - Ensure responsive design for mobile devices
 - Use the existing shadcn/ui component library
 
-### File Organization
+### Selected Project Structure
 
-```
-client/src/
-  components/     # React components
-    ui/           # shadcn/ui primitives
-  hooks/          # Custom React hooks
-  pages/          # Page components
-  lib/            # Utility functions
-  types/          # TypeScript types
-
+```text
+client/
+  public/                 # Static browser assets
+  src/
+    components/           # Application components
+      ui/                 # Shared UI primitives
+    hooks/                # React hooks
+    lib/                  # Frontend utilities
+    pages/
+      admin/              # Admin screens
+    types/                # Frontend types
 server/
-  routes/         # API route handlers
-  storage.ts      # Data access layer
-  database.ts     # Database connection
+  routes/                 # API route handlers
+  config.ts               # Environment and database URL selection
+  database.ts             # PostgreSQL connection
+  r2-client.ts            # Cloudflare R2 client
+  storage.ts              # Database-backed application storage
+shared/
+  schema.ts               # Shared database schema and types
+scripts/                  # Project checks
+tests/e2e/                # Playwright end-to-end tests
+artifacts/mockup-sandbox/ # Separate Replit component-preview artifact
+
+package.json              # Scripts and dependencies
+env.example               # Local environment template
+vite.config.ts            # Frontend build configuration
+drizzle.config.ts         # Drizzle schema configuration
 ```
 
 ## Reporting Issues

@@ -19,7 +19,7 @@ A bilingual (English and Myanmar) storefront and admin application for managing 
 
 ## Requirements
 
-- Node.js 18 or later and npm 8 or later.
+- Node.js 20.11 or later and npm 9 or later (the lockfile uses format version 3).
 - A PostgreSQL database for local development (Supabase is supported).
 - A Cloudflare R2 bucket for media upload and delivery features.
 
@@ -54,7 +54,8 @@ A bilingual (English and Myanmar) storefront and admin application for managing 
 
 | Variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string. |
+| `NEW_PG_DATABASE_URL` | Preferred PostgreSQL connection; overrides `DATABASE_URL` when set. |
+| `DATABASE_URL` | Fallback PostgreSQL connection string. |
 | `R2_ACCOUNT_ID` | Cloudflare account identifier for R2. |
 | `R2_ACCESS_KEY_ID` | R2 access key used by the server. |
 | `R2_SECRET_ACCESS_KEY` | R2 secret key used by the server. |
@@ -63,11 +64,11 @@ A bilingual (English and Myanmar) storefront and admin application for managing 
 | `NODE_ENV` | Runtime mode; use `production` for production builds. |
 | `PORT` | HTTP port; defaults to `5000` when unset. |
 
-Use a secret manager for deployment credentials. The values in `env.example` are placeholders only.
+Set `NEW_PG_DATABASE_URL` or `DATABASE_URL` for the database; if both are set, `NEW_PG_DATABASE_URL` takes precedence. Use a secret manager for deployment credentials. The values in `env.example` are placeholders only. See the [deployment guide](DEPLOYMENT.md) for optional legacy settings that are not required by the current R2-backed app.
 
 ## Admin access
 
-The admin interface is available at `/admin`. There is no public sign-up flow, and the production server does not create an admin account on startup. Do not rely on `admin` / `admin` credentials. An account must be provisioned by a trusted project operator before login. After signing in, use Admin Settings to change account credentials when needed.
+The admin interface is available at `/admin`. There is no public sign-up or first-admin bootstrap command or endpoint. Normal production startup does not invoke the legacy seed routine, so a new database will not receive an admin account automatically. This repository does not provide a documented safe provisioning procedure; obtain one from the project owner before deployment. After an account is provisioned, Admin Settings can update its credentials.
 
 ## Common commands
 
